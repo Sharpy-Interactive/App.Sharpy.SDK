@@ -4,7 +4,7 @@ const BOT_ID = /^[a-z][a-z0-9-]{2,49}$/;
 const CHANNEL = /^[a-z0-9_]{2,25}$/;
 const API = 'https://api.sharpichka.ru/api/marketplace/connector/';
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
-export const BOT_EVENTS = ['connected', 'disconnected', 'joined', 'parted', 'command', 'streak', 'message', 'error', 'info', 'heartbeat'] as const;
+const BOT_EVENTS = ['connected', 'disconnected', 'joined', 'parted', 'command', 'streak', 'message', 'error', 'info', 'heartbeat'] as const;
 export type BotEventKind = typeof BOT_EVENTS[number];
 export type BotEvent = { kind: BotEventKind; channel?: string; detail?: string };
 export interface BotConfig {
@@ -67,21 +67,36 @@ async function boundedResponse(response: Response): Promise<unknown> {
   } finally { await reader.cancel().catch(() => undefined); }
 }
 
+
 /** Fixed endpoint and three existing connector operations only. Server remains the authority. */
-export function createBotClient(options: BotOptions) {
-  const runtime = globalThis as typeof globalThis & { process?: { versions?: { node?: string } } };
-  if (typeof globalThis.window !== 'undefined' || !runtime.process?.versions?.node) throw new Error('server_only');
-  const { botId, credential, fetch: send = globalThis.fetch } = options;
-  // Sniffer has a separate dedicated backend protocol, not this connector.
-  if (!BOT_ID.test(botId) || /\s/.test(botId) || botId === 'sharpy-sniffer' ||
-    !/^sharpybot_[a-f0-9]{64}$/.test(credential) || /\s/.test(credential)) throw new Error('invalid_bot_credentials');
-  async function request(route: 'assignments' | 'events' | 'presence', payload?: unknown): Promise<unknown> {
+export class SharpyBot {
+  #botId: string;
+  #credential: string;
+  #fetch: typeof globalThis.fetch;
+
+  constructor(options: BotOptions) {
+    const runtime = globalThis as typeof globalThis & { process?: { versions?: { node?: string } } };
+    if (typeof globalThis.window !== 'undefined' || !runtime.process?.versions?.node) throw new Error('server_only');
+    const { botId, credential, fetch: send = globalThis.fetch } = options;
+    // Sniffer has a separate dedicated backend protocol, not this connector.
+    if (!BOT_ID.test(botId) || /\s/.test(botId) || botId === 'sharpy-sniffer' ||
+      !/^sharpybot_[a-f0-9]{64}$/.test(credential) || /\s/.test(credential)) throw new Error('invalid_bot_credentials');
+    this.#botId = botId;
+    this.#credential = credential;
+    this.#fetch = send;
+    Object.freeze(this);
+  }
+
+  getId(): string { return this.#botId; }
+  getEventKinds(): readonly BotEventKind[] { return [...BOT_EVENTS]; }
+
+  async #request(route: 'assignments' | 'events' | 'presence', payload?: unknown): Promise<unknown> {
     try {
-      const response = await send(API + route, {
+      const response = await this.#fetch(API + route, {
         method: payload === undefined ? 'GET' : 'POST',
         credentials: 'omit', redirect: 'error', cache: 'no-store',
         signal: AbortSignal.timeout(10000),
-        headers: { authorization: 'Bearer ' + credential, 'x-sharpy-bot-id': botId,
+        headers: { authorization: 'Bearer ' + this.#credential, 'x-sharpy-bot-id': this.#botId,
           ...(payload === undefined ? {} : { 'content-type': 'application/json' }) },
         ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
       });
@@ -92,39 +107,40 @@ export function createBotClient(options: BotOptions) {
       throw new Error(/^bot_connector_http_\d{3}$/.test(message) ? message : 'bot_connector_failed');
     }
   }
-  return Object.freeze({
-    async assignments(): Promise<BotAssignments> {
-      const data = record(await request('assignments'));
-      if (!data || !exact(data, ['botId', 'pollAfterMs', 'channels']) || data.botId !== botId ||
-        !integer(data.pollAfterMs, 1000, 3600000) || !Array.isArray(data.channels) || data.channels.length > 500) throw new Error('invalid_bot_assignments');
-      const channels: BotAssignments['channels'] = [];
-      const names = new Set<string>();
-      for (const raw of data.channels) {
-        const item = record(raw);
-        const config = parseConfig(item?.config);
-        if (!item || !exact(item, ['channel', 'config']) || !channel(item.channel) ||
-          names.has(item.channel) || !config) throw new Error('invalid_bot_assignment');
-        names.add(item.channel);
-        channels.push({ channel: item.channel, config });
-      }
-      return { botId, pollAfterMs: data.pollAfterMs, channels };
-    },
-    async event(event: BotEvent): Promise<void> {
-      const item = record(copyJson(event, 4096));
-      if (!item || !exact(item, ['kind'], ['channel', 'detail']) || !BOT_EVENTS.some(kind => item.kind === kind) ||
-        (Object.hasOwn(item, 'channel') && !channel(item.channel)) ||
-        (!item.channel && !['connected', 'disconnected', 'info', 'error'].includes(String(item.kind))) ||
-        (Object.hasOwn(item, 'detail') && !boundedText(item.detail, 300))) throw new Error('invalid_bot_event');
-      const data = record(await request('events', item));
-      if (!data || !exact(data, ['ok']) || data.ok !== true) throw new Error('invalid_bot_ack');
-    },
-    async presence(channels: readonly string[]): Promise<number> {
-      if (!Array.isArray(channels) || channels.length > 500 ||
-          !Array.from(channels).every(channel) || new Set(channels).size !== channels.length) throw new Error('invalid_bot_presence');
-      const payload = [...channels];
-      const data = record(await request('presence', { channels: payload }));
-      if (!data || !exact(data, ['ok', 'channels']) || data.ok !== true || data.channels !== payload.length) throw new Error('invalid_bot_ack');
-      return payload.length;
-    },
-  });
+
+  async getAssignments(): Promise<BotAssignments> {
+    const data = record(await this.#request('assignments'));
+    if (!data || !exact(data, ['botId', 'pollAfterMs', 'channels']) || data.botId !== this.#botId ||
+      !integer(data.pollAfterMs, 1000, 3600000) || !Array.isArray(data.channels) || data.channels.length > 500) throw new Error('invalid_bot_assignments');
+    const channels: BotAssignments['channels'] = [];
+    const names = new Set<string>();
+    for (const raw of data.channels) {
+      const item = record(raw);
+      const config = parseConfig(item?.config);
+      if (!item || !exact(item, ['channel', 'config']) || !channel(item.channel) ||
+        names.has(item.channel) || !config) throw new Error('invalid_bot_assignment');
+      names.add(item.channel);
+      channels.push({ channel: item.channel, config });
+    }
+    return { botId: this.#botId, pollAfterMs: data.pollAfterMs, channels };
+  }
+
+  async reportEvent(event: BotEvent): Promise<void> {
+    const item = record(copyJson(event, 4096));
+    if (!item || !exact(item, ['kind'], ['channel', 'detail']) || !BOT_EVENTS.some(kind => item.kind === kind) ||
+      (Object.hasOwn(item, 'channel') && !channel(item.channel)) ||
+      (!item.channel && !['connected', 'disconnected', 'info', 'error'].includes(String(item.kind))) ||
+      (Object.hasOwn(item, 'detail') && !boundedText(item.detail, 300))) throw new Error('invalid_bot_event');
+    const data = record(await this.#request('events', item));
+    if (!data || !exact(data, ['ok']) || data.ok !== true) throw new Error('invalid_bot_ack');
+  }
+
+  async updatePresence(channels: readonly string[]): Promise<number> {
+    if (!Array.isArray(channels) || channels.length > 500 ||
+      !Array.from(channels).every(channel) || new Set(channels).size !== channels.length) throw new Error('invalid_bot_presence');
+    const payload = [...channels];
+    const data = record(await this.#request('presence', { channels: payload }));
+    if (!data || !exact(data, ['ok', 'channels']) || data.ok !== true || data.channels !== payload.length) throw new Error('invalid_bot_ack');
+    return payload.length;
+  }
 }

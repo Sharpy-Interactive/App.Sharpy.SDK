@@ -1,6 +1,6 @@
-import { SDK_VERSION, exact, isSlug, localeText, record, utcTime, type LocalizedText } from './core.js';
+import { SDK_VERSION, exact, isSlug, localeText, record, utcTime, type Locale, type LocalizedText } from './core.js';
 
-export const ACTIVITY_MANIFEST_PATH = 'sharpy.activity.json';
+const ACTIVITY_MANIFEST_PATH = 'sharpy.activity.json';
 export type ActivityAvailability =
   | { kind: 'permanent' }
   | { kind: 'seasonal'; startsAt: string; endsAt: string };
@@ -18,7 +18,7 @@ export interface ActivityManifest {
 }
 
 /** Metadata import only; this does not authorize or load an executable. */
-export function parseActivityManifest(input: unknown): ActivityManifest | null {
+function parseActivityManifest(input: unknown): ActivityManifest | null {
   const value = record(input);
   if (!value || !exact(value, ['schemaVersion', 'id', 'name', 'description', 'sdkVersion',
     'entrypoint', 'views', 'requiresAccount', 'availability'], ['immersiveViews']) ||
@@ -56,9 +56,75 @@ export interface NativeActivityViewProps {
   onClose(): void;
   openView(view: string): void;
 }
-export function activityAvailable(manifest: ActivityManifest, account: boolean, now = Date.now()): boolean {
+function activityAvailable(manifest: ActivityManifest, account: boolean, now: number): boolean {
   if (manifest.requiresAccount && !account) return false;
   const availability = manifest.availability;
   return availability.kind === 'permanent' ||
     (Date.parse(availability.startsAt) <= now && now < Date.parse(availability.endsAt));
 }
+
+/** Immutable validated metadata. Creating an Activity never runs its entrypoint. */
+export class Activity {
+  #manifest: ActivityManifest;
+  constructor(input: unknown) {
+    const manifest = parseActivityManifest(input);
+    if (!manifest) throw new Error('invalid_activity_manifest');
+    this.#manifest = manifest;
+    Object.freeze(this);
+  }
+  getId(): string { return this.#manifest.id; }
+  getName(locale: Locale = 'en'): string { return this.#manifest.name[locale]; }
+  getDescription(locale: Locale = 'en'): string { return this.#manifest.description[locale]; }
+  getEntrypoint(): string { return this.#manifest.entrypoint; }
+  getViews(): readonly string[] { return [...this.#manifest.views]; }
+  getImmersiveViews(): readonly string[] { return [...(this.#manifest.immersiveViews ?? [])]; }
+  requiresAccount(): boolean { return this.#manifest.requiresAccount; }
+  getAvailability(): ActivityAvailability { return { ...this.#manifest.availability }; }
+  isAvailable(account: boolean, now = Date.now()): boolean {
+    return activityAvailable(this.#manifest, account, now);
+  }
+  /** Exact v1 wire schema. Return a fresh copy; no class instance crosses the network. */
+  toJSON(): ActivityManifest {
+    const value = this.#manifest;
+    return {
+      ...value,
+      name: { ...value.name }, description: { ...value.description },
+      views: [...value.views], ...(value.immersiveViews ? { immersiveViews: [...value.immersiveViews] } : {}),
+      availability: { ...value.availability },
+    };
+  }
+}
+
+/** Fluent local manifest builder. All inputs are validated by Activity at build(). */
+export class ActivityBuilder {
+  #manifest: Partial<ActivityManifest>;
+  constructor(id: string) {
+    this.#manifest = {
+      schemaVersion: 1, sdkVersion: SDK_VERSION, id, views: ['overview'],
+      requiresAccount: true, availability: { kind: 'permanent' },
+    };
+  }
+  setName(name: LocalizedText): this { this.#manifest.name = { ...name }; return this; }
+  setDescription(description: LocalizedText): this { this.#manifest.description = { ...description }; return this; }
+  setEntrypoint(entrypoint: string): this { this.#manifest.entrypoint = entrypoint; return this; }
+  setViews(views: readonly string[]): this { this.#manifest.views = [...views]; return this; }
+  setImmersiveViews(views: readonly string[]): this { this.#manifest.immersiveViews = [...views]; return this; }
+  setRequiresAccount(required: boolean): this { this.#manifest.requiresAccount = required; return this; }
+  setPermanent(): this { this.#manifest.availability = { kind: 'permanent' }; return this; }
+  setSeasonal(startsAt: string, endsAt: string): this {
+    this.#manifest.availability = { kind: 'seasonal', startsAt, endsAt };
+    return this;
+  }
+  build(): Activity { return new Activity(this.#manifest); }
+}
+
+/** Google Apps-style service object, metadata only, not host privileges. */
+export class ActivitiesService {
+  getManifestPath(): string { return ACTIVITY_MANIFEST_PATH; }
+  openManifest(input: unknown): Activity { return new Activity(input); }
+  tryOpenManifest(input: unknown): Activity | null {
+    try { return this.openManifest(input); } catch { return null; }
+  }
+  newActivity(id: string): ActivityBuilder { return new ActivityBuilder(id); }
+}
+export const Activities = Object.freeze(new ActivitiesService());

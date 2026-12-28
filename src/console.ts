@@ -1,5 +1,5 @@
-import type { LowCodeEvent } from './console-events.js';
-export { LOWCODE_HOOKS } from './console-events.js';
+import { LOWCODE_HOOKS, type LowCodeEvent, type LowCodeHookName } from './console-events.js';
+import { DOMAIN_DTS } from './console-declarations.js';
 export type { LowCodeEvent, LowCodeHookName, LowCodeEventPayloads, LowCodeEventTrack } from './console-events.js';
 /**
  * @file Domain API Interfaces for Low-Code Scripting Engine
@@ -230,8 +230,6 @@ export interface ConsoleContext {
   queue?: Queue | undefined;
   player?: Player | undefined;
   user?: User | undefined;
-  /** Verified workspace actor for live registered services; never use preview roles for live authorization. */
-  serviceActor?: Pick<User, 'isOwner' | 'isMod'> | undefined;
   reward?: Reward | undefined;
   blacklist?: Blacklist | undefined;
   bot?: Bot | undefined;
@@ -246,8 +244,39 @@ export interface ConsoleContext {
 }
 
 
-/** Only type-checks a script against the context supplied by Sharpy. No ambient credentials or RPC.
- * A callback receives only the capabilities present in the actual context. */
-export function defineConsoleScript<R>(script: (context: Readonly<ConsoleContext>) => R) {
-  return script;
+
+/** Offline developer helper. Uses the caller's supplied context only; no remote executor. */
+export class ConsoleScript<R> {
+  #script: (context: Readonly<ConsoleContext>) => R;
+  constructor(script: (context: Readonly<ConsoleContext>) => R) {
+    if (typeof script !== 'function') throw new TypeError('invalid_console_script');
+    this.#script = script;
+  }
+  run(context: Readonly<ConsoleContext>): R { return this.#script(context); }
 }
+/** Host may bind only these already sandbox-wrapped capabilities. No host identities or raw services. */
+const CONSOLE_SANDBOX_MEMBERS = [
+  'track', 'queue', 'player', 'user', 'reward', 'blacklist', 'bot', 'suggestions', 'params',
+  'settings', 'event', 'message', 'sounds', 'http', 'api', 'points', 'kv', 'utils', 'cooldown',
+  'command', 'chat', 'schedule', 'ui', 'perms', 'votes', 'sleep', 'wait', 't',
+] as const;
+export type ConsoleSandboxMember = typeof CONSOLE_SANDBOX_MEMBERS[number];
+
+const SANDBOX_DECLARATIONS = DOMAIN_DTS + '\n/** Object-oriented facade of the same host-authorized globals. */\n' +
+  'declare const Sharpy: { readonly console: {\n' +
+  CONSOLE_SANDBOX_MEMBERS.map(member => member === 't'
+    ? '  readonly t: (key: string, params?: Record<string, string | number>) => string;'
+    : member === 'event' ? '  readonly event: HookEvent | null;'
+    : '  readonly ' + member + ': typeof ' + member + ';').join('\n') +
+  '\n} };\n';
+
+export class ConsoleService {
+  getSandboxMembers(): readonly ConsoleSandboxMember[] { return [...CONSOLE_SANDBOX_MEMBERS]; }
+  getSandboxDeclarations(): string { return SANDBOX_DECLARATIONS; }
+
+  getHookNames(): readonly LowCodeHookName[] { return [...LOWCODE_HOOKS]; }
+  newScript<R>(script: (context: Readonly<ConsoleContext>) => R): ConsoleScript<R> {
+    return new ConsoleScript(script);
+  }
+}
+export const Console = Object.freeze(new ConsoleService());

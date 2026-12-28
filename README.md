@@ -1,17 +1,27 @@
 # Sharpy SDK
 
-One repository, independent TypeScript entry points for the five Sharpy developer surfaces. All are ESM and have zero runtime dependencies. The package is private for now; this repository is not an npm publication or a new grant of platform permissions.
+One repository with five independent, object-oriented TypeScript SDKs. Inspired by the service objects in Google Apps Script: connect once, work with a typed object, and build local data fluently. ESM, zero runtime dependencies. The package is private for now; this repository is not an npm publication or a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
-| `@sharpichka/sdk/activities` | Sharpy Activities SDK | Strict v1 Git manifest validation, UTC eligibility; native view props for host authors |
-| `@sharpichka/sdk/console` | Sharpy Console SDK | Existing low-code domain context and seven hook contracts |
-| `@sharpichka/sdk/panels` | Sharpy Panels SDK | Reviewed Worker context, typed rendering, broker requests and scope results |
-| `@sharpichka/sdk/bot` | Sharpy Bot SDK | Server-only external marketplace connector: assignments, events, presence |
-| `@sharpichka/sdk/tricks` | Sharpy Tricks SDK | Node-only Universal Game SDK v1 diagnostic journal |
-| `@sharpichka/sdk` | Shared core | Version, strict plain JSON, localization and UTC validation |
+| `@sharpichka/sdk` | `Sharpy` | Browser-safe service namespace: activities, console and panels |
+| `@sharpichka/sdk/activities` | `Activities`, `Activity`, `ActivityBuilder` | Strict v1 Git manifest validation and UTC eligibility |
+| `@sharpichka/sdk/console` | `Console`, `ConsoleScript` | Existing low-code domain context and seven hook contracts |
+| `@sharpichka/sdk/panels` | `Panels`, `PanelApp`, `PanelViewBuilder` | Reviewed Worker context, typed rendering, broker requests and scope results |
+| `@sharpichka/sdk/bot` | `SharpyBot` | Node-only external marketplace connector: assignments, events, presence |
+| `@sharpichka/sdk/tricks` | `SharpyTricks` | Node-only Universal Game SDK v1 diagnostic journal |
 
-The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative. Credentials, account cookies and internal HTTP/RPC calls are never added to browser entry points.
+```ts
+import { Sharpy } from '@sharpichka/sdk';
+
+const eventHooks = Sharpy.console.getHookNames();
+const scopes = Sharpy.panels.getScopes();
+const draft = Sharpy.activities.newActivity('winter-puzzle');
+```
+
+All three services are independently importable when you only need one. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `Sharpy` object.
+
+The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative.
 
 ## Build and test
 
@@ -22,95 +32,117 @@ npm install
 npm test
 ```
 
-Source imports remain independent; browser bundles must use only activities, console or panels. The bot and tricks entry points are exported exclusively under Node conditions. Tests use synthetic fixtures and mocked connector responses, never a user's account or a game instance.
+The tests cover all public entry points, fluent serialization, strict protocol validation, request correlation, lifecycle shutdown, mocked connector responses, and a local HTTP telemetry fixture. They never use a real user's account or a game instance.
 
-## Activities
+## Sharpy Activities SDK
 
-Create `sharpy.activity.json` at a repository's root. The [example](examples/sharpy.activity.json) is a complete localized seasonal declaration.
+Use `Sharpy.activities` (or import `Activities` from the independent entry point). Create a valid `Activity` by opening a manifest or building a draft:
 
 ```ts
-import { parseActivityManifest, activityAvailable } from '@sharpichka/sdk/activities';
+import { Activities } from '@sharpichka/sdk/activities';
 
-const manifest = parseActivityManifest(importedJson);
-if (!manifest) throw new Error('Unsupported activity manifest');
-const visible = activityAvailable(manifest, Boolean(account));
+const activity = Activities.newActivity('winter-puzzle')
+  .setName({ ru: 'Зимняя головоломка', en: 'Winter puzzle', uk: 'Зимова головоломка', be: 'Зімовая галаваломка' })
+  .setDescription({ ru: 'Демо', en: 'Demo', uk: 'Демо', be: 'Дэма' })
+  .setEntrypoint('dist/activity.js')
+  .setViews(['overview', 'game'])
+  .setImmersiveViews(['game'])
+  .setRequiresAccount(true)
+  .setSeasonal('2026-12-01T00:00:00Z', '2027-01-15T00:00:00Z')
+  .build();
+
+const name = activity.getName('ru');
+const available = activity.isAvailable(true);
+const manifestFile = Activities.getManifestPath();
+const manifest = JSON.stringify(activity, null, 2);
 ```
 
-Manifest v1 requires all four locales (ru, en, uk, be), an exact SDK version, a package-relative classic JS or ESM entrypoint, one to 32 unique views including `overview`, an optional subset of immersive views, account requirements and permanent or half-open UTC seasonal availability. IDs `sbr` and `all` are reserved.
+Save the JSON as `sharpy.activity.json` in the repository root. Read existing JSON using `Activities.openManifest(json)` (throws on invalid data) or `Activities.tryOpenManifest(json)` (returns null). Obtain an independent serializable copy using `activity.toJSON()`. See the [complete file](examples/sharpy.activity.json) and [TypeScript example](examples/activity.ts).
 
-The manifest describes package metadata. It grants no ability to resolve Git URLs, fetch branches, install dependencies, execute arbitrary imports, or read account data. Steel Ball Run remains a trusted native activity. Only the host may resolve a reviewed immutable Git revision and eventually admit isolated code; importing metadata is not activation. Native host view props are type declarations, **not** a bridge exposing owner identity to third-party activities.
+Manifest schema and SDK protocol remain v1. All four locales (ru, en, uk, be), exact SDK version, relative JS/ESM entrypoint, one to 32 unique views including `overview`, optional subset of immersive views, account requirements and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
 
-## Console
+Creating an Activity does not resolve Git URLs, fetch branches, install dependencies, execute arbitrary imports, or read account data. Steel Ball Run remains a trusted native activity. Only the host may resolve a reviewed immutable Git revision and eventually admit isolated code; importing metadata is not activation. Native host view props are type declarations, **not** a bridge exposing owner identity to third-party activities.
+
+## Sharpy Console SDK
 
 Existing scripts run in the Sharpy low-code interpreter with contextual globals such as `bot`, `track`, `queue` and `event`. The available subset depends on the trigger and host permission checks.
 
-Example `onTrackStart.bot.js`:
-
-```js
-if (event && event.name === 'onTrackStart' && bot) {
-  bot.log(event.data.track.title);
-}
-```
-
-For offline tooling use the `ConsoleContext`, `LowCodeEvent`, and `LowCodeEventPayloads` types or `defineConsoleScript` to test a pure callback against a provided context. The helper does not execute remotely, install a script, provide RPC, or make an imported ES module directly runnable in the interpreter. Existing global API declarations remain authoritative; not every field or method is available in every interpreter context.
-
-## Panels
-
-Use the SDK in a classic Worker bundle, with the exact scopes/network manifest submitted for host review. Bundle the local TypeScript source into one classic JavaScript file with your build tooling before submission. The Worker transport is the explicit sandbox-provided `self`, not document/window postMessage. The SDK starts on the host's single `init` message; never send your own init or establish a wildcard iframe bridge.
+For offline testing and tooling use object-oriented `ConsoleScript` and `ConsoleContext`:
 
 ```ts
-import { createPanelSdk, type PanelTransport } from '@sharpichka/sdk/panels';
+import { Console } from '@sharpichka/sdk/console';
 
-const sdk = createPanelSdk(self as unknown as PanelTransport, {
+const script = Console.newScript(context => {
+  if (context.event?.name === 'onTrackStart' && context.track) {
+    context.bot?.log(context.track.title);
+  }
+});
+// Run locally with a supplied test context, not with guessed host permissions.
+script.run({ params: {} });
+```
+
+`Console.getHookNames()` returns the seven existing event names. Typed event payloads and domain objects are exported for editors/tooling. `Console.getSandboxDeclarations()` returns the existing sandbox declarations plus the OOP facade, and `Console.getSandboxMembers()` lists only already wrapped capabilities that a trusted host may bind. Host compatibility of existing global names is not part of the SDK public API. `ConsoleScript.run()` is a local callback runner; it does not remotely execute, install, or authorize a script, nor make an imported ES module directly runnable in the interpreter. See [example](examples/console.ts).
+
+## Sharpy Panels SDK
+
+Use a `PanelApp` from `Panels.connect()`, inside a reviewed classic Worker bundle. Bundle the local TypeScript source into one classic JavaScript file with your build tooling before submission. Supply exact manifest scopes and network allowlist. The transport is the explicit sandbox-provided `self`, not document/window postMessage. The SDK starts on the host's single `init` message; never send your own init or establish a wildcard iframe bridge.
+
+```ts
+import { Panels, type PanelTransport } from '@sharpichka/sdk/panels';
+
+const panel = Panels.connect(self as unknown as PanelTransport, {
   permissions: ['profile:public:read', 'playlists:public:count:read'],
   network: { images: [], media: [], http: [] },
-  async onInit(context) {
-    sdk.render({ type: 'text', text: context.profile?.login ?? 'Guest' });
+  async onInit(context, app) {
+    app.render(Panels.newStack().addHeading(context.profile?.login ?? 'Guest'));
     try {
-      const result = await sdk.scope('playlists:public:count:read');
-      sdk.render({ type: 'heading', text: 'Playlists: ' + result.count });
+      const result = await app.getData('playlists:public:count:read');
+      app.render(Panels.newStack()
+        .addHeading('Playlists')
+        .addText(String(result.count)));
     } catch {
-      sdk.render({ type: 'text', text: 'Unavailable' });
+      app.render(Panels.newStack().addText('Unavailable'));
     }
   },
 });
 ```
 
-Only finite, declared broker scopes are supported. Sensitive owner scopes require reviewed explanations and installation consent; network is forbidden in a sensitive scope runtime. Rendering uses stack/row/text/heading/button/image/media nodes, never HTML or executable URLs. Network requests may use only exact reviewed HTTPS URLs and GET/POST methods; no direct fetch fallback. Malformed/late/mismatched responses are rejected or ignored, with exactly four concurrent broker requests and at most 60 attempts per lifecycle. Host rate, lease and access constraints are separate. Dispose rejects pending calls.
+View builders support headings, text, buttons, images, media, and nested stack/row nodes. All nodes are checked against the host protocol. `panel.getContext()` returns the validated context or null before init/after close. `panel.hasDeclaredScope()` checks only your own declaration, never server authorization. `panel.requestHttp()` issues a broker request against an exact reviewed HTTPS URL/method; `panel.close()` stops the instance and rejects outstanding requests. See [interactive worker example](examples/panel-worker.ts).
 
-## Bots
+Sensitive owner scopes require reviewed explanations and installation consent; network is forbidden in a sensitive scope runtime. No HTML, arbitrary media URLs or direct fetch fallback. Malformed/late/mismatched responses are rejected or ignored, with exactly four concurrent broker requests and at most 60 attempts per lifecycle. Host rate, lease and access constraints are separate.
+
+## Sharpy Bot SDK
 
 In a trusted Node process, use a bot-specific marketplace credential provided by the owner through the normal registration process. Do not copy it into a browser bundle or a chat log.
 
 ```ts
-import { createBotClient } from '@sharpichka/sdk/bot';
+import { SharpyBot } from '@sharpichka/sdk/bot';
 
-const connector = createBotClient({
+const bot = new SharpyBot({
   botId: process.env.SHARPY_BOT_ID ?? '',
   credential: process.env.SHARPY_BOT_CREDENTIAL ?? '',
 });
-const assignments = await connector.assignments();
+const assignments = await bot.getAssignments();
 // Join approved channels using your own authorized bot integration.
-await connector.presence(assignments.channels.map(item => item.channel));
+// Report only those channels your bot actually joined.
+await bot.updatePresence(joinedChannels);
 ```
 
-The client uses only the existing fixed Sharpy connector routes. Presence/event calls are authorized against active installations by the server; never assume a cached assignment is still active. The SDK does not log secrets, send Twitch messages, issue new credentials, call Sniffer-specific endpoints, send as a user or retry uncertain requests. Follow server poll intervals and rate limits.
+`bot.getEventKinds()` lists allowed telemetry events. `bot.reportEvent({ kind: 'heartbeat', channel })` sends one event. The client uses only the existing fixed Sharpy connector routes. Presence/event calls are authorized against active installations by the server; never assume a cached assignment is still active. The SDK does not log secrets, send Twitch messages, issue new credentials, call Sniffer-specific endpoints, send as a user or retry uncertain requests. Follow server poll intervals and rate limits. See [example](examples/bot.ts).
 
-## Tricks
+## Sharpy Tricks SDK
 
 Use a Node game adapter with the short-lived configuration explicitly issued by the locally paired desktop application. The same protocol is available in the existing Python SDK in App.Sharpy.ChaosTricks.
 
 ```ts
-import { createGamePreview, parseGamePreviewConfig } from '@sharpichka/sdk/tricks';
+import { SharpyTricks } from '@sharpichka/sdk/tricks';
 
-const config = parseGamePreviewConfig(JSON.parse(temporaryConfigFromDesktop));
-if (!config) throw new Error('Invalid temporary SDK configuration');
-const games = createGamePreview(config);
+const tricks = new SharpyTricks(JSON.parse(temporaryConfigFromDesktop));
 // Call only when the game's own authorized API reports the event.
-const accepted = await games.emit('game.started');
+const accepted = await tricks.reportStarted();
 ```
 
-Fixed loopback receiver `POST /sdk/v1/events`, three diagnostic event types, one event per second, at most 64 attempts and 180 seconds per local client. The desktop receiver separately validates consent, pairing, token, lifetime and sequence. HTTP 204 means a local journal append only; no commands, memory access, filesystem access, arbitrary endpoints, hardware or game effects. Never expose the temporary token to web pages. Real native/device integration is not claimed by SDK unit tests.
+Other methods: `reportEnded()`, `reportAchievement()`, `reportEvent(kind)`, `getSupportedEvents()`, `close()`. Fixed loopback receiver `POST /sdk/v1/events`, three diagnostic event types, one event per second, at most 64 attempts and 180 seconds per local client. The desktop receiver separately validates consent, pairing, token, lifetime and sequence. HTTP 204 means a local journal append only; no commands, memory access, filesystem access, arbitrary endpoints, hardware or game effects. Never expose the temporary token to web pages. Real native/device integration is not claimed by SDK unit tests. See [example](examples/tricks.ts).
 
 ## Contract provenance
 
@@ -125,4 +157,4 @@ Tricks implements the existing ChaosTricks Universal SDK v1 receiver contract an
 
 ---
 
-RU: пять изолированных точек входа для разработчиков. Импорт активности является проверкой метаданных, а не запуском; разрешения выдаёт только хост. Bot/Tricks предназначены исключительно для доверенного процесса Node. Сборка исходников доступна из репозитория; внешняя публикация и автоматический деплой не выполнялись.
+RU: пять изолированных объектно-ориентированных точек входа для разработчиков. Импорт активности является проверкой метаданных, а не запуском; разрешения выдаёт только хост. Bot/Tricks предназначены исключительно для доверенного процесса Node. Сборка исходников доступна из репозитория; внешняя публикация и автоматический деплой не выполнялись.

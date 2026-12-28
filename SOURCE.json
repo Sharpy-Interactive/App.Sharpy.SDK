@@ -1,0 +1,28 @@
+{
+  "service": "sdk",
+  "coreRevision": "dc7fae50da61ba4f70818cc3748077f4f019b9c4",
+  "files": {
+    "src/activities.ts":
+      "1dfbbe645e5fd933298046fda80961b7ccb1262235dc9e905f8fde55f0ddbb7b",
+    "src/bot.ts":
+      "a7883882a47f234697c6facc7bca52ce9c3622b0d685e391f0fa0ca92c8b9105",
+    "src/console-declarations.ts":
+      "7314eb62634646fa770296d077a6ebb27f05c34e403f41188405a780adaa1d01",
+    "src/console-events.ts":
+      "97ca02335802b319219e72e1bb5c2bf72cb79e49c5ccd076ed41c50af981128f",
+    "src/console.ts":
+      "7b695971b593da323d584598f59e937f8949df0ea55554f7d4e030f30265343a",
+    "src/core.ts":
+      "b407edad216c4136e4cacfb847950a8c2a19292718a9b54bf664528195b5e141",
+    "src/index.ts":
+      "15bdb29d1bfce0c7620787bea477e5ed4f68cf35aa8b3e52d0abd7dd8841e03e",
+    "src/panel-scopes.ts":
+      "4640abad112ccf0597cb5f52d3fa002b139a9970babf4989b86822ae5eaf206a",
+    "src/panel-wire.ts":
+      "acf3303743e59ac914281f15d0c9d66b2109ab8aeefa65fcf9e365cd162c3e8c",
+    "src/panels.ts":
+      "f2995ddf2a54bd894be919a8991b2be258c492d51d04e014474912b4ad8139be",
+    "src/tricks.ts":
+      "be0fd6303a57b3a9166144e57af6f22de308b4973bd29db7918b710b1e37e4d8"
+  }
+}
