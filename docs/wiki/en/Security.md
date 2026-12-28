@@ -1,8 +1,6 @@
 # Security, capability boundaries and review
 
-[Wiki home](Home.md) · [Русский](#русский)
-
-## English
+[← Documentation home](Home.md) · [Русский](../ru/Security.md)
 
 ### Security model
 
@@ -28,7 +26,7 @@ Test responsive list/grid modes, labels, loading/error states, and close/reopen 
 
 ### Console
 
-Use the host's wrapped capabilities only. Never call privileged methods directly or attempt to escape the interpreter. `Console.getSandboxMembers()` is a finite list for host developers, not a way to inject new services. A local helper does not establish server identity. Preview and actual execution roles must remain separate.
+Use the host's wrapped capabilities only. Never call privileged methods directly or attempt to escape the interpreter. `sharpy.runtime.getSandboxBindings()` is a finite list for host developers, not a way to inject new services. A local helper does not establish server identity. Preview and actual execution roles must remain separate.
 
 ### Bots and game adapters
 
@@ -37,15 +35,3 @@ Keep dedicated bot credentials and temporary game tokens on trusted local/server
 ### Reporting issues
 
 Prefer minimal synthetic reproductions and include the SDK version, relevant surface, actual observed error, and expected behavior. Never include a real token, cookie, personal payment data, private URL, raw production logs or an account's identifying data in a public report. Sensitive vulnerabilities should be reported via a private channel provided by the project owner.
-
-## Русский
-
-SDK не является границей безопасности. Истинная авторизация поступает только от платформы: модерация, подтверждённая неизменяемая версия, серверные проверки, изоляция, согласие владельца и ограниченный жизненный цикл.
-
-- Activities: Git-импорт проверяет метаданные, но сам не выполняет код. Никаких произвольных команд сборки в доверенном серверном контексте.
-- Console: конечный набор уже изолированных возможностей интерпретатора. Локальный тест не создаёт права в production.
-- Panels: только точные скоупы, подтверждение пользователя, обязательное объяснение и проверка чувствительных разрешений, строгие белые списки сети.
-- Bots: отдельные серверные credential на конкретного бота, проверка назначенных каналов при каждом вызове.
-- Tricks: временное локальное согласие и сопряжение; только диагностические события, без исполнительных возможностей.
-
-Подыскивайте минимальное воспроизведение проблемы на синтетических данных. Публичный отчёт не должен содержать пароли, cookies, токены, личные данные, приватные URL или необработанные логи. Чувствительные проблемы передавайте владельцу проекта через разрешённый приватный канал.

@@ -1,6 +1,6 @@
 # Sharpy SDK
 
-One repository with five independent, object-oriented TypeScript SDKs. Inspired by the service objects in Google Apps Script: connect once, work with a typed object, and build local data fluently. ESM, zero runtime dependencies. The source repository is separate from the npm registry; registry publication is intentionally disabled. The SDK is not a new grant of platform permissions.
+One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository is separate from the npm registry; registry publication is intentionally disabled. The SDK is not a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
@@ -25,7 +25,9 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 ## Developer Wiki / Вики разработчика
 
-See the [complete bilingual developer wiki](docs/wiki/Home.md) for all five SDKs, API reference, examples, host lifecycle, security, and troubleshooting.
+Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all five SDKs, API reference, examples, host lifecycle, security, and troubleshooting.
+
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README.
 
 ## Build and test
 
@@ -40,7 +42,7 @@ The tests cover all public entry points, fluent serialization, strict protocol v
 
 ## Sharpy Activities SDK
 
-Use `sharpy.activities` (or import `Activities` from the independent entry point). Create a valid `Activity` by opening a manifest or building a draft:
+Use `sharpy.activities` from the browser root or the independent entry point. Create a valid `Activity` by opening a manifest or building a draft:
 
 ```ts
 import { sharpy } from '@sharpichka/sdk/activities';

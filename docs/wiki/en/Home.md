@@ -1,0 +1,23 @@
+# Sharpy SDK Developer Documentation
+
+[← Choose language](../Home.md) · [Русский](../ru/Home.md)
+
+The SDK provides five typed, object-oriented developer interfaces. It has no runtime dependencies, does not install permissions, and is versioned independently of the platform host.
+
+## Start here
+
+1. [Getting started](Getting-started.md) — environment, installation, first imports, build and test workflow.
+2. [Activities SDK](Activities.md) — manifest builder, immutable Git imports, lifecycle and availability.
+3. [Console SDK](Console.md) — sandbox types, hook catalog, OOP namespace and offline scripts.
+4. [Panels SDK](Panels.md) — reviewed Worker, layout builder, permissions, broker and lifecycle.
+5. [Bot SDK](Bot.md) — dedicated server connector, approved assignments, telemetry and errors.
+6. [Tricks SDK](Tricks.md) — temporary local pairing and game diagnostics.
+7. [Security and review](Security.md) — capabilities, consent, isolation, credential handling.
+8. [API reference](Reference.md) — public classes, method signatures and return values.
+9. [Troubleshooting and migration](Troubleshooting.md) — errors, test checklist, migration rules.
+
+## Status and boundaries
+
+Package version 0.1.0; manifest/protocol version 1. The source repository and wiki are public, while npm publication is intentionally disabled. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.
+
+Use [tested examples](../../../examples/) as a starting point. Only the host grants capabilities. Bot and Tricks entry points are Node-only; external activity imports are metadata-only until independently approved execution support exists.

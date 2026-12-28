@@ -1,20 +1,18 @@
-# Public API reference / Справочник API
+# Public API reference
 
-[Wiki home](Home.md) · [Русский](#русский)
+[← Documentation home](Home.md) · [Русский](../ru/Reference.md)
 
-## English
+All public service entry points use lowercase `sharpy` namespaces. The SDK has no old functional factory or capitalized namespace exports. Types and internal parsing helpers are not alternative execution routes.
 
-All names below are object-based. The SDK has no old function-like factory exports. Types and internal parsing helpers are not alternative public execution routes.
+## Browser root
 
-### Root namespace
+`sharpy` (frozen object): `version` (protocol string), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`. Independent browser-safe module imports expose the same service under their own lowercase `sharpy` object. Bot and Tricks have separate Node-only package entry points or the `@sharpichka/sdk/node` aggregate.
 
-`Sharpy` (frozen object): `version` (protocol string), `activities: ActivitiesService`, `console: ConsoleService`, `panels: PanelsService`. Independent browser-safe service instances: `Activities`, `Console`, `Panels`. Bot and Tricks have separate Node-only package entry points.
-
-### Activities
+## Activities
 
 | Object | Method | Return |
 | --- | --- | --- |
-| ActivitiesService | getManifestPath() | string |
+| sharpy.activities | getManifestPath() | string |
 | | openManifest(input: unknown) | Activity |
 | | tryOpenManifest(input: unknown) | Activity or null |
 | | newActivity(id: string) | ActivityBuilder |
@@ -32,25 +30,28 @@ All names below are object-based. The SDK has no old function-like factory expor
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale`, and `LocalizedText` are source types. Manifest and canonical availability constraints: [Activities](Activities.md).
 
-### Console
+## Console tooling
 
 | Object | Method | Return |
 | --- | --- | --- |
-| ConsoleService | getHookNames() | readonly LowCodeHookName[] |
-| | getSandboxMembers() | readonly ConsoleSandboxMember[] |
+| sharpy.runtime | getHookNames() | readonly LowCodeHookName[] |
+| | getSandboxBindings() | readonly ConsoleSandboxBinding[] |
 | | getSandboxDeclarations() | string (editor declarations) |
 | | newScript(callback) | ConsoleScript<R> |
 | ConsoleScript<R> | run(Readonly<ConsoleContext>) | R |
 
 Callback running is local tooling, not remote execution. `ConsoleContext`, `LowCodeEvent`, `LowCodeHookName`, `LowCodeEventPayloads`, `LowCodeEventTrack`, and domain interfaces are typed from existing capabilities. Some fields are optional because a trigger may not provide them.
 
-### Panels
+Hosted script `sharpy` and per-run listener namespaces are separate from tooling. Refer to [Console runtime map](Console.md#4-scoped-capability-map) for exact scoped bindings and typed event semantics.
+
+## Panels
 
 | Object | Method | Return |
 | --- | --- | --- |
-| PanelsService | connect(transport, options) | PanelApp |
+| sharpy.panels | connect(transport, options) | PanelApp |
 | | newStack(), newRow() | PanelViewBuilder |
 | | getScopes(), getSensitiveScopes() | readonly scope arrays |
+| | validateCapabilities(input) | PanelCapabilityManifest or null (metadata only) |
 | PanelViewBuilder | addHeading(text), addText(text), addButton(id,label,disabled?) | this |
 | | addImage(url,alt), addMedia(url,label), addNode(nodeOrBuilder) | this |
 | | build() | RuntimeNode |
@@ -63,12 +64,12 @@ Callback running is local tooling, not remote execution. `ConsoleContext`, `LowC
 
 `PanelOptions` combines declared permissions, network, init/error/press callbacks. The application object is supplied in both init and press callbacks. `PanelTransport` is the worker's explicit `postMessage/onmessage` pair. Full scope list: [Panels](Panels.md).
 
-### Bot (Node-only)
+## Bot (Node-only)
 
-| Class / method | Return |
+| Object/method | Return |
 | --- | --- |
-| new SharpyBot(BotOptions) | instance using bot ID and dedicated credential |
-| getId() | string |
+| sharpy.bot.connect(BotOptions) | BotClient (bot ID and dedicated credential) |
+| BotClient.getId() | string |
 | getEventKinds() | readonly BotEventKind[] |
 | getAssignments() | Promise<BotAssignments> |
 | reportEvent(BotEvent) | Promise<void> |
@@ -76,20 +77,14 @@ Callback running is local tooling, not remote execution. `ConsoleContext`, `LowC
 
 `BotAssignments` contains botId, pollAfterMs and bounded channel/config entries. Error responses and authorization are enforced independently by the server.
 
-### Tricks (Node-only)
+## Tricks (Node-only)
 
-| Class / method | Return |
+| Object/method | Return |
 | --- | --- |
-| new SharpyTricks(config, options?) | instance bound to temporary local config |
-| getSupportedEvents() | readonly GameEvent[] |
+| sharpy.tricks.connect(config, options?) | TricksClient bound to temporary local config |
+| TricksClient.getSupportedEvents() | readonly GameEvent[] |
 | reportStarted(), reportEnded(), reportAchievement() | Promise<boolean> |
 | reportEvent(GameEvent) | Promise<boolean> |
 | close() | void |
 
 Config and event types are documented in [Tricks](Tricks.md). The boolean means HTTP 204 accepted local diagnostic event only.
-
-## Русский
-
-Таблицы выше представляют полный публичный объектный API текущего SDK. Сервисы из `Sharpy` используются как статические точки входа, а `Activity`, `ActivityBuilder`, `PanelApp`, `PanelViewBuilder`, `ConsoleScript`, `SharpyBot`, `SharpyTricks` — как объекты с собственным состоянием.
-
-Методы строителей возвращают `this` для цепочек. Читающие методы возвращают копии либо проверенный неизменяемый контекст. Сетевые действия асинхронны. Локальное наличие типа/метода не подтверждает права на операцию в production. Старые функциональные фабрики убраны из публичных экспортов.
