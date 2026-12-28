@@ -1,5 +1,5 @@
 import { copyJson, exact, boundedText, record } from './core.js';
-import { BROKER_SCOPES, PANEL_SCOPES, SENSITIVE_BROKER_SCOPES, type BrokerScope, type PanelContextScope } from './panel-scopes.js';
+import { BROKER_SCOPES, PANEL_SCOPES, SENSITIVE_BROKER_SCOPES, type BrokerScope, type PanelContextScope, type SensitiveRationale } from './panel-scopes.js';
 import { parseRuntimeNetwork, parseWorkerMessage, runtimeHttpResponse, runtimeScopeResponse, allowedRuntimeRequest, type RuntimeNetwork, type RuntimeNode } from './panel-wire.js';
 export type { BrokerScope, PanelContextScope, SensitiveScope, SensitiveRationale } from './panel-scopes.js';
 export type { RuntimeNetwork, RuntimeNode } from './panel-wire.js';
@@ -24,6 +24,52 @@ export interface ScopeResults {
   'catalog:extensions:public:read': { total: number; items: { title: string; description: string }[] };
   'playlists:owner:count:read': { count: number };
   'blog:drafts:count:read': { count: number };
+}
+
+/** The capability-related part of existing reviewed panel metadata, not an authorization grant. */
+export interface PanelCapabilityManifest {
+  permissions: readonly PanelContextScope[];
+  runtime: {
+    network: RuntimeNetwork;
+    panelHeights: { list: number; grid: number };
+  };
+  sensitiveRationales: readonly SensitiveRationale[];
+}
+function validateCapabilities(input: unknown): PanelCapabilityManifest | null {
+  let manifest: Record<string, unknown> | null;
+  try { manifest = record(copyJson(input)); } catch { return null; }
+  if (!manifest || !exact(manifest, ['permissions', 'runtime'], ['sensitiveRationales'])) return null;
+  const rawScopes = manifest['permissions'];
+  if (!Array.isArray(rawScopes) || rawScopes.length > PANEL_SCOPES.length ||
+    new Set(rawScopes).size !== rawScopes.length ||
+    !rawScopes.every(scope => PANEL_SCOPES.some(known => known === scope))) return null;
+  const permissions = rawScopes as PanelContextScope[];
+  const runtime = record(manifest['runtime']);
+  if (!runtime || !exact(runtime, ['network', 'panelHeights'])) return null;
+  const network = parseRuntimeNetwork(runtime['network']);
+  const heights = record(runtime['panelHeights']);
+  const validHeight = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= 200 && value <= 720;
+  if (!network || !heights || !exact(heights, ['list', 'grid']) ||
+    !validHeight(heights['list']) || !validHeight(heights['grid'])) return null;
+  const sensitive = SENSITIVE_BROKER_SCOPES.filter(scope => permissions.includes(scope));
+  const rawNotes = manifest['sensitiveRationales'] ?? [];
+  if (!Array.isArray(rawNotes) || rawNotes.length !== sensitive.length) return null;
+  const notes: SensitiveRationale[] = [];
+  for (const scope of sensitive) {
+    const matches = rawNotes.map(record).filter(note => note?.['scope'] === scope);
+    const note = matches[0];
+    if (matches.length !== 1 || !note || !exact(note, ['scope', 'reason', 'where'])) return null;
+    const reason = note['reason'];
+    const where = note['where'];
+    if (typeof reason !== 'string' || typeof where !== 'string' ||
+      !reason.trim() || !where.trim() || reason.trim().length > 600 || where.trim().length > 600 ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(reason + where)) return null;
+    notes.push({ scope, reason: reason.trim(), where: where.trim() });
+  }
+  // Existing sensitive runtime explicitly denies all network calls.
+  if (sensitive.length && (network.http.length || network.images.length || network.media.length)) return null;
+  return { permissions: [...permissions], runtime: { network, panelHeights: { list: heights['list'], grid: heights['grid'] } }, sensitiveRationales: notes };
 }
 export interface PanelOptions {
   permissions: readonly PanelContextScope[];
@@ -222,7 +268,9 @@ export class PanelsService {
   connect(port: PanelTransport, options: PanelOptions): PanelApp { return new PanelApp(port, options); }
   newStack(): PanelViewBuilder { return new PanelViewBuilder('stack'); }
   newRow(): PanelViewBuilder { return new PanelViewBuilder('row'); }
+  /** Validate local capability metadata only. The server independently reviews and grants it. */
+  validateCapabilities(input: unknown): PanelCapabilityManifest | null { return validateCapabilities(input); }
   getScopes(): readonly PanelContextScope[] { return [...PANEL_SCOPES]; }
   getSensitiveScopes(): readonly BrokerScope[] { return [...SENSITIVE_BROKER_SCOPES]; }
 }
-export const Panels = Object.freeze(new PanelsService());
+export const sharpy = Object.freeze({ panels: Object.freeze(new PanelsService()) });

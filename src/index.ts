@@ -1,16 +1,16 @@
-import { Activities } from './activities.js';
-import { Console } from './console.js';
-import { Panels } from './panels.js';
+import { sharpy as activitySdk } from './activities.js';
+import { sharpy as runtimeSdk } from './console.js';
+import { sharpy as panelsSdk } from './panels.js';
 import { SDK_VERSION } from './core.js';
 
-/** Browser-safe service namespace. Bot/Tricks are separate Node-only subpaths. */
-export const Sharpy = Object.freeze({
-  activities: Activities,
-  console: Console,
-  panels: Panels,
+/** Browser-safe developer namespace. Actual hosted Console scripts have their own bounded namespace. */
+export const sharpy = Object.freeze({
+  activities: activitySdk.activities,
+  runtime: runtimeSdk.runtime,
+  panels: panelsSdk.panels,
   version: SDK_VERSION,
 });
-export { Activities, ActivitiesService, Activity, ActivityBuilder } from './activities.js';
-export { Console, ConsoleService, ConsoleScript } from './console.js';
-export { Panels, PanelsService, PanelApp, PanelViewBuilder } from './panels.js';
+export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, ActivityAvailability } from './activities.js';
+export type { RuntimeService, ConsoleScript, ConsoleContext } from './console.js';
+export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOptions, PanelCapabilityManifest } from './panels.js';
 export type { Locale, LocalizedText, Json } from './core.js';

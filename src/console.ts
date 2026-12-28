@@ -256,28 +256,74 @@ export class ConsoleScript<R> {
 }
 /** Host may bind only these already sandbox-wrapped capabilities. No host identities or raw services. */
 
+
 const CONSOLE_SANDBOX_TYPES = {
-  track: 'Track', queue: 'Queue', player: 'Player', user: 'User', reward: 'Reward',
-  blacklist: 'Blacklist', bot: 'Bot', suggestions: 'Suggestions',
-  params: 'Record<string, unknown>', settings: 'Record<string, unknown>',
-  event: 'HookEvent | null', message: 'ChatMessage | null', sounds: 'Sounds',
-  http: 'Http', api: 'Http', points: 'Points', kv: 'Kv', utils: 'Utils',
-  cooldown: 'Cooldown', command: 'CommandApi', chat: 'Chat', schedule: 'Schedule',
-  ui: 'Ui', perms: 'Perms', votes: 'Votes',
-  sleep: '(ms: number) => Promise<void>', wait: '(ms: number) => Promise<void>',
-  t: '(key: string, params?: Record<string, string | number>) => string',
+  track: ['Track', ['track']],
+  queue: ['Queue', ['queue']],
+  player: ['Player', ['player']],
+  user: ['User', ['user']],
+  reward: ['Reward', ['reward']],
+  blacklist: ['Blacklist', ['blacklist']],
+  bot: ['Bot', ['bot']],
+  suggestions: ['Suggestions', ['suggestions']],
+  sounds: ['Sounds', ['sounds']],
+  http: ['Http', ['http']],
+  points: ['Points', ['points']],
+  kv: ['Kv', ['storage', 'local']],
+  utils: ['Utils', ['utils']],
+  cooldown: ['Cooldown', ['cooldown']],
+  command: ['CommandApi', ['command']],
+  chat: ['Chat', ['chat']],
+  schedule: ['Schedule', ['schedule']],
+  ui: ['Ui', ['ui']],
+  perms: ['Perms', ['perms']],
+  votes: ['Votes', ['votes']],
+  params: ['Record<string, unknown>', ['runtime', 'params']],
+  settings: ['Record<string, unknown>', ['runtime', 'settings']],
+  event: ['HookEvent | null', ['runtime', 'event']],
+  message: ['ChatMessage | null', ['runtime', 'message']],
+  sleep: ['(ms: number) => Promise<void>', ['runtime', 'sleep']],
+  t: ['(key: string, params?: Record<string, string | number>) => string', ['runtime', 't']],
 } as const;
-export type ConsoleSandboxMember = keyof typeof CONSOLE_SANDBOX_TYPES;
-const CONSOLE_SANDBOX_MEMBERS = Object.keys(CONSOLE_SANDBOX_TYPES) as ConsoleSandboxMember[];
+export type ConsoleSandboxSource = keyof typeof CONSOLE_SANDBOX_TYPES;
+export type ConsoleSandboxBinding = { readonly source: ConsoleSandboxSource; readonly path: readonly string[] };
+const CONSOLE_SANDBOX_SOURCES = Object.keys(CONSOLE_SANDBOX_TYPES) as ConsoleSandboxSource[];
 
-const SANDBOX_DECLARATIONS = DOMAIN_DTS + '\n/** Hosted script capabilities. No unscoped domain values or functions. */\n' +
-  'declare const Sharpy: { readonly console: {\n' +
-  CONSOLE_SANDBOX_MEMBERS.map(member => '  readonly ' + member + ': ' +
-    CONSOLE_SANDBOX_TYPES[member] + ';').join('\n') +
-  '\n} };\n';
+function declarationLines(prefix: readonly string[] = [], level = 1): string[] {
+  const groups = new Set<string>();
+  const lines: string[] = [];
+  const pad = '  '.repeat(level);
+  for (const source of CONSOLE_SANDBOX_SOURCES) {
+    const [type, path] = CONSOLE_SANDBOX_TYPES[source];
+    if (prefix.some((segment, i) => segment !== path[i])) continue;
+    const name = path[prefix.length];
+    if (!name) continue;
+    if (path.length === prefix.length + 1) lines.push(pad + 'readonly ' + name + ': ' + type + ';');
+    else if (!groups.has(name)) {
+      groups.add(name);
+      lines.push(pad + 'readonly ' + name + ': {', ...declarationLines([...prefix, name], level + 1), pad + '};');
+    }
+  }
+  if (prefix.length === 1 && prefix[0] === 'runtime') {
+    for (const hook of LOWCODE_HOOKS) {
+      lines.push(pad + 'readonly ' + hook + ': HookListener<"' + hook + '">;');
+    }
+  }
+  return lines;
+}
+const SANDBOX_DECLARATIONS = DOMAIN_DTS +
+  '\n/** Per-run hook listener. Registration never persists beyond this script run. */\n' +
+  'type HookCallback<K extends keyof HookEventMap> = (event: Extract<HookEvent, { name: K }>) => unknown | Promise<unknown>;\n' +
+  'interface HookListener<K extends keyof HookEventMap> {\n' +
+  '  addListener(callback: HookCallback<K>): void;\n' +
+  '  removeListener(callback: HookCallback<K>): void;\n' +
+  '  hasListener(callback: HookCallback<K>): boolean;\n}\n' +
+  'declare const sharpy: {\n' + declarationLines().join('\n') + '\n};\n';
 
-export class ConsoleService {
-  getSandboxMembers(): readonly ConsoleSandboxMember[] { return [...CONSOLE_SANDBOX_MEMBERS]; }
+export class RuntimeService {
+  getSandboxBindings(): readonly ConsoleSandboxBinding[] {
+    return CONSOLE_SANDBOX_SOURCES.map(source => ({ source, path: [...CONSOLE_SANDBOX_TYPES[source][1]] }));
+  }
   getSandboxDeclarations(): string { return SANDBOX_DECLARATIONS; }
 
   getHookNames(): readonly LowCodeHookName[] { return [...LOWCODE_HOOKS]; }
@@ -285,4 +331,4 @@ export class ConsoleService {
     return new ConsoleScript(script);
   }
 }
-export const Console = Object.freeze(new ConsoleService());
+export const sharpy = Object.freeze({ runtime: Object.freeze(new RuntimeService()) });

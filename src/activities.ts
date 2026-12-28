@@ -127,4 +127,4 @@ export class ActivitiesService {
   }
   newActivity(id: string): ActivityBuilder { return new ActivityBuilder(id); }
 }
-export const Activities = Object.freeze(new ActivitiesService());
+export const sharpy = Object.freeze({ activities: Object.freeze(new ActivitiesService()) });

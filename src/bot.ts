@@ -69,7 +69,7 @@ async function boundedResponse(response: Response): Promise<unknown> {
 
 
 /** Fixed endpoint and three existing connector operations only. Server remains the authority. */
-export class SharpyBot {
+export class BotClient {
   #botId: string;
   #credential: string;
   #fetch: typeof globalThis.fetch;
@@ -144,3 +144,8 @@ export class SharpyBot {
     return payload.length;
   }
 }
+
+export class BotService {
+  connect(options: BotOptions): BotClient { return new BotClient(options); }
+}
+export const sharpy = Object.freeze({ bot: Object.freeze(new BotService()) });

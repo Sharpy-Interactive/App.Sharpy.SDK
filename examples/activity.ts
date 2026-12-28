@@ -1,6 +1,6 @@
-import { Sharpy } from '@sharpichka/sdk';
+import { sharpy } from '@sharpichka/sdk';
 
-export const winterPuzzle = Sharpy.activities.newActivity('winter-puzzle')
+export const winterPuzzle = sharpy.activities.newActivity('winter-puzzle')
   .setName({ ru: 'Зимняя головоломка', en: 'Winter puzzle', uk: 'Зимова головоломка', be: 'Зімовая галаваломка' })
   .setDescription({ ru: 'Демонстрационный манифест', en: 'Example manifest', uk: 'Демонстраційний маніфест', be: 'Дэманстрацыйны маніфест' })
   .setEntrypoint('dist/activity.js')

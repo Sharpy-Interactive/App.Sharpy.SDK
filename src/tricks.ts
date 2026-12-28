@@ -17,7 +17,7 @@ export interface GamePreviewOptions {
 }
 
 /** Native Universal SDK v1 diagnostic telemetry. Accepted = local journal append only. */
-export class SharpyTricks {
+export class TricksClient {
   #config: GamePreviewConfig;
   #fetch: typeof globalThis.fetch;
   #now: () => number;
@@ -72,3 +72,8 @@ export class SharpyTricks {
     this.#config.token = '';
   }
 }
+
+export class TricksService {
+  connect(config: unknown, options?: GamePreviewOptions): TricksClient { return new TricksClient(config, options); }
+}
+export const sharpy = Object.freeze({ tricks: Object.freeze(new TricksService()) });

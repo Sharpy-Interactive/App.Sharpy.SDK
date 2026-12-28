@@ -741,7 +741,7 @@ declare interface Bot {
   sendWebhook(webhookUrl: string, payloadOrMessage: any): Promise<any>;
 }
 
-// These are type declarations only. All runtime capabilities are under Sharpy.console.
+// These are type declarations only. All runtime capabilities are under sharpy.
 
 /** [EN] Open suggestion board API. [RU] API открытых досок предложки. */
 interface Suggestions {
@@ -779,7 +779,7 @@ interface Sounds {
 
 type HttpOptions = RequestInit | Record<string, string>;
 
-/** **[EN]** Sandboxed HTTP client (also available as \`Sharpy.console.api\`). **[RU]** HTTP-клиент песочницы (также \`Sharpy.console.api\`). */
+/** **[EN]** Sandboxed HTTP client. **[RU]** HTTP-клиент песочницы. */
 interface Http {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   get(url: string, opts?: RequestInit): Promise<Response>;

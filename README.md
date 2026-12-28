@@ -4,22 +4,22 @@ One repository with five independent, object-oriented TypeScript SDKs. Inspired 
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
-| `@sharpichka/sdk` | `Sharpy` | Browser-safe service namespace: activities, console and panels |
-| `@sharpichka/sdk/activities` | `Activities`, `Activity`, `ActivityBuilder` | Strict v1 Git manifest validation and UTC eligibility |
-| `@sharpichka/sdk/console` | `Console`, `ConsoleScript` | Existing low-code domain context and seven hook contracts |
-| `@sharpichka/sdk/panels` | `Panels`, `PanelApp`, `PanelViewBuilder` | Reviewed Worker context, typed rendering, broker requests and scope results |
-| `@sharpichka/sdk/bot` | `SharpyBot` | Node-only external marketplace connector: assignments, events, presence |
-| `@sharpichka/sdk/tricks` | `SharpyTricks` | Node-only Universal Game SDK v1 diagnostic journal |
+| `@sharpichka/sdk` | `sharpy` | Browser-safe service namespace: activities, runtime and panels |
+| `@sharpichka/sdk/activities` | `sharpy.activities`, Activity builder | Strict v1 Git manifest validation and UTC eligibility |
+| `@sharpichka/sdk/console` | `sharpy.runtime`, ConsoleScript | Existing low-code domain context and seven hook contracts |
+| `@sharpichka/sdk/panels` | `sharpy.panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
+| `@sharpichka/sdk/bot` | `sharpy.bot` | Node-only external marketplace connector: assignments, events, presence |
+| `@sharpichka/sdk/tricks` | `sharpy.tricks` | Node-only Universal Game SDK v1 diagnostic journal |
 
 ```ts
-import { Sharpy } from '@sharpichka/sdk';
+import { sharpy } from '@sharpichka/sdk';
 
-const eventHooks = Sharpy.console.getHookNames();
-const scopes = Sharpy.panels.getScopes();
-const draft = Sharpy.activities.newActivity('winter-puzzle');
+const eventHooks = sharpy.runtime.getHookNames();
+const scopes = sharpy.panels.getScopes();
+const draft = sharpy.activities.newActivity('winter-puzzle');
 ```
 
-All three services are independently importable when you only need one. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `Sharpy` object.
+All three browser services are independently importable when you only need one. Node developers may also use the separate `@sharpichka/sdk/node` namespace with bot and tricks. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `sharpy` object.
 
 The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative.
 
@@ -40,12 +40,12 @@ The tests cover all public entry points, fluent serialization, strict protocol v
 
 ## Sharpy Activities SDK
 
-Use `Sharpy.activities` (or import `Activities` from the independent entry point). Create a valid `Activity` by opening a manifest or building a draft:
+Use `sharpy.activities` (or import `Activities` from the independent entry point). Create a valid `Activity` by opening a manifest or building a draft:
 
 ```ts
-import { Activities } from '@sharpichka/sdk/activities';
+import { sharpy } from '@sharpichka/sdk/activities';
 
-const activity = Activities.newActivity('winter-puzzle')
+const activity = sharpy.activities.newActivity('winter-puzzle')
   .setName({ ru: 'Зимняя головоломка', en: 'Winter puzzle', uk: 'Зимова головоломка', be: 'Зімовая галаваломка' })
   .setDescription({ ru: 'Демо', en: 'Demo', uk: 'Демо', be: 'Дэма' })
   .setEntrypoint('dist/activity.js')
@@ -57,11 +57,11 @@ const activity = Activities.newActivity('winter-puzzle')
 
 const name = activity.getName('ru');
 const available = activity.isAvailable(true);
-const manifestFile = Activities.getManifestPath();
+const manifestFile = sharpy.activities.getManifestPath();
 const manifest = JSON.stringify(activity, null, 2);
 ```
 
-Save the JSON as `sharpy.activity.json` in the repository root. Read existing JSON using `Activities.openManifest(json)` (throws on invalid data) or `Activities.tryOpenManifest(json)` (returns null). Obtain an independent serializable copy using `activity.toJSON()`. See the [complete file](examples/sharpy.activity.json) and [TypeScript example](examples/activity.ts).
+Save the JSON as `sharpy.activity.json` in the repository root. Read existing JSON using `sharpy.activities.openManifest(json)` (throws on invalid data) or `sharpy.activities.tryOpenManifest(json)` (returns null). Obtain an independent serializable copy using `activity.toJSON()`. See the [complete file](examples/sharpy.activity.json) and [TypeScript example](examples/activity.ts).
 
 Manifest schema and SDK protocol remain v1. All four locales (ru, en, uk, be), exact SDK version, relative JS/ESM entrypoint, one to 32 unique views including `overview`, optional subset of immersive views, account requirements and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
 
@@ -69,14 +69,14 @@ Creating an Activity does not resolve Git URLs, fetch branches, install dependen
 
 ## Sharpy Console SDK
 
-Scripts use one host-provided object, `Sharpy.console`, with contextual properties such as `Sharpy.console.bot`, `Sharpy.console.track`, `Sharpy.console.queue` and `Sharpy.console.event`. The available subset depends on the trigger and host permission checks. Unscoped domain values and functions are not part of this script contract.
+Scripts use one host-provided object, `sharpy`, with contextual properties such as `sharpy.bot`, `sharpy.track`, `sharpy.queue` and `sharpy.runtime.event`. The available subset depends on the trigger and host permission checks. Unscoped domain values and functions are not part of this script contract.
 
 For offline testing and tooling use object-oriented `ConsoleScript` and `ConsoleContext`:
 
 ```ts
-import { Console } from '@sharpichka/sdk/console';
+import { sharpy } from '@sharpichka/sdk/console';
 
-const script = Console.newScript(context => {
+const script = sharpy.runtime.newScript(context => {
   if (context.event?.name === 'onTrackStart' && context.track) {
     context.bot?.log(context.track.title);
   }
@@ -85,27 +85,27 @@ const script = Console.newScript(context => {
 script.run({ params: {} });
 ```
 
-`Console.getHookNames()` returns the seven existing event names. Typed event payloads and domain objects are exported for editors/tooling. `Console.getSandboxDeclarations()` returns type declarations and a single ambient `Sharpy` object, and `Console.getSandboxMembers()` lists only already wrapped capabilities that a trusted host may bind. Old unscoped domain globals (for example `bot`, `queue`, `sleep`) are not declared and must not be used. `ConsoleScript.run()` is a local callback runner; it does not remotely execute, install, or authorize a script, nor make an imported ES module directly runnable in the interpreter. See [example](examples/console.ts).
+`sharpy.runtime.getHookNames()` returns the seven existing event names. Typed event payloads and domain objects are exported for editors/tooling. `sharpy.runtime.getSandboxDeclarations()` returns type declarations and a single ambient `sharpy` object, and `sharpy.runtime.getSandboxBindings()` lists only already wrapped capabilities that a trusted host may bind. Old unscoped domain globals (for example `bot`, `queue`, `sleep`) are not declared and must not be used. The existing per-script key-value API is `sharpy.storage.local`, not Chrome storage. Hook namespaces under `sharpy.runtime` describe per-run listeners implemented by a compatible host; matching listeners run once after top-level initialization and never persist between runs. `ConsoleScript.run()` is a local callback runner; it does not remotely execute, install, or authorize a script, nor make an imported ES module directly runnable in the interpreter. See [example](examples/console.ts).
 
 ## Sharpy Panels SDK
 
-Use a `PanelApp` from `Panels.connect()`, inside a reviewed classic Worker bundle. Bundle the local TypeScript source into one classic JavaScript file with your build tooling before submission. Supply exact manifest scopes and network allowlist. The transport is the explicit sandbox-provided `self`, not document/window postMessage. The SDK starts on the host's single `init` message; never send your own init or establish a wildcard iframe bridge.
+Use a `PanelApp` from `sharpy.panels.connect()`, inside a reviewed classic Worker bundle. Bundle the local TypeScript source into one classic JavaScript file with your build tooling before submission. Supply exact manifest scopes and network allowlist. The transport is the explicit sandbox-provided `self`, not document/window postMessage. The SDK starts on the host's single `init` message; never send your own init or establish a wildcard iframe bridge.
 
 ```ts
-import { Panels, type PanelTransport } from '@sharpichka/sdk/panels';
+import { sharpy, type PanelTransport } from '@sharpichka/sdk/panels';
 
-const panel = Panels.connect(self as unknown as PanelTransport, {
+const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
   permissions: ['profile:public:read', 'playlists:public:count:read'],
   network: { images: [], media: [], http: [] },
   async onInit(context, app) {
-    app.render(Panels.newStack().addHeading(context.profile?.login ?? 'Guest'));
+    app.render(sharpy.panels.newStack().addHeading(context.profile?.login ?? 'Guest'));
     try {
       const result = await app.getData('playlists:public:count:read');
-      app.render(Panels.newStack()
+      app.render(sharpy.panels.newStack()
         .addHeading('Playlists')
         .addText(String(result.count)));
     } catch {
-      app.render(Panels.newStack().addText('Unavailable'));
+      app.render(sharpy.panels.newStack().addText('Unavailable'));
     }
   },
 });
@@ -120,9 +120,9 @@ Sensitive owner scopes require reviewed explanations and installation consent; n
 In a trusted Node process, use a bot-specific marketplace credential provided by the owner through the normal registration process. Do not copy it into a browser bundle or a chat log.
 
 ```ts
-import { SharpyBot } from '@sharpichka/sdk/bot';
+import { sharpy } from '@sharpichka/sdk/bot';
 
-const bot = new SharpyBot({
+const bot = sharpy.bot.connect({
   botId: process.env.SHARPY_BOT_ID ?? '',
   credential: process.env.SHARPY_BOT_CREDENTIAL ?? '',
 });
@@ -139,9 +139,9 @@ await bot.updatePresence(joinedChannels);
 Use a Node game adapter with the short-lived configuration explicitly issued by the locally paired desktop application. The same protocol is available in the existing Python SDK in App.Sharpy.ChaosTricks.
 
 ```ts
-import { SharpyTricks } from '@sharpichka/sdk/tricks';
+import { sharpy } from '@sharpichka/sdk/tricks';
 
-const tricks = new SharpyTricks(JSON.parse(temporaryConfigFromDesktop));
+const tricks = sharpy.tricks.connect(JSON.parse(temporaryConfigFromDesktop));
 // Call only when the game's own authorized API reports the event.
 const accepted = await tricks.reportStarted();
 ```
