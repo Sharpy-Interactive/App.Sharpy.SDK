@@ -1,6 +1,6 @@
 # Sharpy SDK
 
-One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository is separate from the npm registry. The SDK is distributed under the MIT license. The SDK is not a new grant of platform permissions.
+One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under the MIT license. The SDK is not a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
@@ -28,6 +28,20 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all five SDKs, API reference, examples, host lifecycle, security, and troubleshooting.
 
 Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README.
+
+## Install
+
+```sh
+npm install --save-exact @sharpichka/sdk@0.1.0
+```
+
+Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. If a freshly published archive temporarily returns HTTP 404 while the registry propagates the release, use the exact tested Git source instead:
+
+```sh
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
+```
+
+The starter templates currently use this Git dependency until a clean registry install is confirmed.
 
 ## Build and test
 
