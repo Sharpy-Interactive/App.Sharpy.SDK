@@ -36,7 +36,7 @@ For new code:
 2. Build Activity or Panel view data through instance methods and serialize the result when needed.
 3. Manage explicit panel/game lifecycle with `close()`.
 4. Receive data asynchronously through the same bounded capability methods; don't replace them with custom transport/RPC.
-5. Keep existing installed Console script compatibility separate from SDK TypeScript API compatibility.
+5. Update Console host scripts to namespace all domain operations under `Sharpy.console`. Old unscoped globals are no longer supported (for example `queue.clear()` becomes `Sharpy.console.queue.clear()`). Standard host-approved language utilities remain subject to the interpreter.
 
 ### Test checklist
 
@@ -52,6 +52,6 @@ For new code:
 
 Используйте таблицу диагностики выше: ошибки разбиты по этапам, а не являются единым признаком сбоя.
 
-При миграции на новый API замените прежние функциональные фабрики на сервисные объекты и классы. Не меняйте форматы манифеста, запросов и ответов хоста. Публичные старые фабрики не поддерживаются; это отдельный вопрос от совместимости уже сохранённых сценариев Console.
+При миграции на новый API замените прежние функциональные фабрики на сервисные объекты и классы. Не меняйте форматы манифеста, запросов и ответов хоста. Публичные старые фабрики не поддерживаются. Для сценариев Console замените обращения к старым глобальным объектам на `Sharpy.console`: например, `queue.clear()` → `Sharpy.console.queue.clear()`. Старые глобальные возможности домена удалены.
 
 Перед публикацией проверьте типы, невалидные данные, повторное открытие, отмену, очистку контекста и отказ в лишних разрешениях. При проблеме не добавляйте прямой сетевой fallback, не обходите изоляцию, не выполняйте повтор неизвестно доставленного события. Если доступ действительно не выдан, показывайте корректное состояние недоступности.

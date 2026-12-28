@@ -305,7 +305,10 @@ test('Console facade declaration exposes only the existing safe named sandbox me
   }
   for(const name of members) assert(declaration.includes('readonly '+name+':'));
   assert.match(declaration,/declare const Sharpy: \{ readonly console:/);
-  assert.match(declaration,/declare const kv: Kv;/);
-  assert.match(declaration,/declare const points: Points;/);
+  assert.match(declaration,/readonly kv: Kv;/);
+  assert.match(declaration,/readonly points: Points;/);
+  const ambientValues=[...declaration.matchAll(/^declare (?:const|let|var|function) ([A-Za-z_$][\w$]*)/gm)].map(match=>match[1]);
+  assert.deepEqual(ambientValues,['Sharpy']);
+  assert(!/readonly \w+: typeof /m.test(declaration));
   members.length=0;assert.equal(Console.getSandboxMembers().length,28);
 });

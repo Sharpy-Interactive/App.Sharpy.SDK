@@ -255,19 +255,25 @@ export class ConsoleScript<R> {
   run(context: Readonly<ConsoleContext>): R { return this.#script(context); }
 }
 /** Host may bind only these already sandbox-wrapped capabilities. No host identities or raw services. */
-const CONSOLE_SANDBOX_MEMBERS = [
-  'track', 'queue', 'player', 'user', 'reward', 'blacklist', 'bot', 'suggestions', 'params',
-  'settings', 'event', 'message', 'sounds', 'http', 'api', 'points', 'kv', 'utils', 'cooldown',
-  'command', 'chat', 'schedule', 'ui', 'perms', 'votes', 'sleep', 'wait', 't',
-] as const;
-export type ConsoleSandboxMember = typeof CONSOLE_SANDBOX_MEMBERS[number];
 
-const SANDBOX_DECLARATIONS = DOMAIN_DTS + '\n/** Object-oriented facade of the same host-authorized globals. */\n' +
+const CONSOLE_SANDBOX_TYPES = {
+  track: 'Track', queue: 'Queue', player: 'Player', user: 'User', reward: 'Reward',
+  blacklist: 'Blacklist', bot: 'Bot', suggestions: 'Suggestions',
+  params: 'Record<string, unknown>', settings: 'Record<string, unknown>',
+  event: 'HookEvent | null', message: 'ChatMessage | null', sounds: 'Sounds',
+  http: 'Http', api: 'Http', points: 'Points', kv: 'Kv', utils: 'Utils',
+  cooldown: 'Cooldown', command: 'CommandApi', chat: 'Chat', schedule: 'Schedule',
+  ui: 'Ui', perms: 'Perms', votes: 'Votes',
+  sleep: '(ms: number) => Promise<void>', wait: '(ms: number) => Promise<void>',
+  t: '(key: string, params?: Record<string, string | number>) => string',
+} as const;
+export type ConsoleSandboxMember = keyof typeof CONSOLE_SANDBOX_TYPES;
+const CONSOLE_SANDBOX_MEMBERS = Object.keys(CONSOLE_SANDBOX_TYPES) as ConsoleSandboxMember[];
+
+const SANDBOX_DECLARATIONS = DOMAIN_DTS + '\n/** Hosted script capabilities. No unscoped domain values or functions. */\n' +
   'declare const Sharpy: { readonly console: {\n' +
-  CONSOLE_SANDBOX_MEMBERS.map(member => member === 't'
-    ? '  readonly t: (key: string, params?: Record<string, string | number>) => string;'
-    : member === 'event' ? '  readonly event: HookEvent | null;'
-    : '  readonly ' + member + ': typeof ' + member + ';').join('\n') +
+  CONSOLE_SANDBOX_MEMBERS.map(member => '  readonly ' + member + ': ' +
+    CONSOLE_SANDBOX_TYPES[member] + ';').join('\n') +
   '\n} };\n';
 
 export class ConsoleService {

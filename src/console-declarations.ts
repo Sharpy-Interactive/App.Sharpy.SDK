@@ -741,15 +741,7 @@ declare interface Bot {
   sendWebhook(webhookUrl: string, payloadOrMessage: any): Promise<any>;
 }
 
-// Runtime globals are lowercase (see ASTInterpreter globalScope).
-// PascalCase names above are types only, not values.
-declare const track: Track;
-declare const queue: Queue;
-declare const player: Player;
-declare const user: User;
-declare const reward: Reward;
-declare const blacklist: Blacklist;
-declare const bot: Bot;
+// These are type declarations only. All runtime capabilities are under Sharpy.console.
 
 /** [EN] Open suggestion board API. [RU] API открытых досок предложки. */
 interface Suggestions {
@@ -757,7 +749,6 @@ interface Suggestions {
   getUrl(slug: string): string;
   getItems(slug: string): Promise<Array<{ id: string; title: string; votes: number; url: string }>>;
 }
-declare const suggestions: Suggestions;
 
 /** **[EN]** Sound alerts catalogue. **[RU]** Каталог звуковых алертов. */
 interface SoundPlayOptions {
@@ -788,7 +779,7 @@ interface Sounds {
 
 type HttpOptions = RequestInit | Record<string, string>;
 
-/** **[EN]** Sandboxed HTTP client (also available as \`api\`). **[RU]** HTTP-клиент песочницы (также \`api\`). */
+/** **[EN]** Sandboxed HTTP client (also available as \`Sharpy.console.api\`). **[RU]** HTTP-клиент песочницы (также \`Sharpy.console.api\`). */
 interface Http {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   get(url: string, opts?: RequestInit): Promise<Response>;
@@ -803,14 +794,6 @@ interface Http {
   patchJson(url: string, body?: unknown, options?: HttpOptions): Promise<unknown>;
   sendWebhook(webhookUrl: string, payloadOrMessage: unknown): Promise<unknown>;
 }
-
-declare const sounds: Sounds;
-declare const http: Http;
-declare const api: Http;
-/** **[EN]** Parameters passed by the trigger (command, hotkey, reward). **[RU]** Параметры запуска. */
-declare const params: Record<string, unknown>;
-/** **[EN]** Script settings. **[RU]** Настройки скрипта. */
-declare const settings: Record<string, unknown>;
 
 /** **[EN]** Track data passed to event hooks. **[RU]** Трек в событиях хуков. */
 interface HookTrack {
@@ -870,11 +853,6 @@ type HookEvent = {
   [K in keyof HookEventMap]: { readonly name: K; readonly time: number; readonly data: Readonly<HookEventMap[K]> };
 }[keyof HookEventMap];
 
-/**
- * **[EN]** Event that started a hook script (file \`on<Event>.bot.js\`, e.g. \`onTrackStart.bot.js\`); null in other scripts.
- * **[RU]** Событие, запустившее скрипт-хук (файл \`on<Событие>.bot.js\`); null в остальных скриптах.
- */
-declare const event: HookEvent | null;
 /** **[EN]** JSON-serializable value stored in \`kv\`. **[RU]** JSON-значение для \`kv\`. */
 type KvValue = string | number | boolean | null | KvValue[] | { [key: string]: KvValue };
 
@@ -1026,16 +1004,6 @@ interface Points {
   catalog(): Promise<PointsCatalog>;
 }
 
-declare const points: Points;
-declare const kv: Kv;
-declare const utils: Utils;
-declare const cooldown: Cooldown;
-declare const command: CommandApi;
-declare const chat: Chat;
-declare const schedule: Schedule;
-declare const ui: Ui;
-declare const perms: Perms;
-declare const votes: Votes;
 /**
  * **[EN]** Chat message that started a command script (\`*.bot.js\`); null in modules and rewards.
  * **[RU]** Сообщение чата, запустившее команду (\`*.bot.js\`); null в модулях и наградах.
@@ -1050,9 +1018,4 @@ declare interface ChatMessage {
   readonly argsText: string;
   readonly args: readonly string[];
 }
-declare const message: ChatMessage | null;
-/** **[EN]** Pause (≤ 5 s per call, ≤ 10 s per run). **[RU]** Пауза (≤ 5 сек, ≤ 10 сек за запуск). */
-declare function sleep(ms: number): Promise<void>;
-/** Alias of \`sleep\`. */
-declare function wait(ms: number): Promise<void>;
 `;

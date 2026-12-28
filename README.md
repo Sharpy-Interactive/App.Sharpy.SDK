@@ -69,7 +69,7 @@ Creating an Activity does not resolve Git URLs, fetch branches, install dependen
 
 ## Sharpy Console SDK
 
-Existing scripts run in the Sharpy low-code interpreter with contextual globals such as `bot`, `track`, `queue` and `event`. The available subset depends on the trigger and host permission checks.
+Scripts use one host-provided object, `Sharpy.console`, with contextual properties such as `Sharpy.console.bot`, `Sharpy.console.track`, `Sharpy.console.queue` and `Sharpy.console.event`. The available subset depends on the trigger and host permission checks. Unscoped domain values and functions are not part of this script contract.
 
 For offline testing and tooling use object-oriented `ConsoleScript` and `ConsoleContext`:
 
@@ -85,7 +85,7 @@ const script = Console.newScript(context => {
 script.run({ params: {} });
 ```
 
-`Console.getHookNames()` returns the seven existing event names. Typed event payloads and domain objects are exported for editors/tooling. `Console.getSandboxDeclarations()` returns the existing sandbox declarations plus the OOP facade, and `Console.getSandboxMembers()` lists only already wrapped capabilities that a trusted host may bind. Host compatibility of existing global names is not part of the SDK public API. `ConsoleScript.run()` is a local callback runner; it does not remotely execute, install, or authorize a script, nor make an imported ES module directly runnable in the interpreter. See [example](examples/console.ts).
+`Console.getHookNames()` returns the seven existing event names. Typed event payloads and domain objects are exported for editors/tooling. `Console.getSandboxDeclarations()` returns type declarations and a single ambient `Sharpy` object, and `Console.getSandboxMembers()` lists only already wrapped capabilities that a trusted host may bind. Old unscoped domain globals (for example `bot`, `queue`, `sleep`) are not declared and must not be used. `ConsoleScript.run()` is a local callback runner; it does not remotely execute, install, or authorize a script, nor make an imported ES module directly runnable in the interpreter. See [example](examples/console.ts).
 
 ## Sharpy Panels SDK
 
