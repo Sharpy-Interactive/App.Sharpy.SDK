@@ -1,6 +1,6 @@
 # Sharpy SDK
 
-One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository is separate from the npm registry; registry publication is intentionally disabled. The SDK is not a new grant of platform permissions.
+One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository is separate from the npm registry. The SDK is distributed under the MIT license. The SDK is not a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
@@ -30,6 +30,8 @@ Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sha
 Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README.
 
 ## Build and test
+
+See [MIT license](LICENSE).
 
 Node 22 or newer and TypeScript 5.9.3:
 

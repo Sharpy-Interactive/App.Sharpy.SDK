@@ -1,7 +1,6 @@
 {
   "name": "@sharpichka/sdk",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -43,10 +42,11 @@
   "files": [
     "dist",
     "README.md",
+    "LICENSE",
     "examples"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs",
     "prepare": "npm run build"
   },
@@ -60,5 +60,22 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git"
-  }
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "homepage": "https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki",
+  "bugs": {
+    "url": "https://github.com/Sharpy-Interactive/App.Sharpy.SDK/issues"
+  },
+  "keywords": [
+    "sharpy",
+    "sdk",
+    "activities",
+    "panels",
+    "automation",
+    "bots"
+  ]
 }
