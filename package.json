@@ -1,0 +1,57 @@
+{
+  "name": "@sharpichka/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./activities": {
+      "types": "./dist/activities.d.ts",
+      "import": "./dist/activities.js"
+    },
+    "./console": {
+      "types": "./dist/console.d.ts",
+      "import": "./dist/console.js"
+    },
+    "./panels": {
+      "types": "./dist/panels.d.ts",
+      "import": "./dist/panels.js"
+    },
+    "./bot": {
+      "node": {
+        "types": "./dist/bot.d.ts",
+        "import": "./dist/bot.js"
+      }
+    },
+    "./tricks": {
+      "node": {
+        "types": "./dist/tricks.d.ts",
+        "import": "./dist/tricks.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "examples"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "description": "Typed SDK entry points for Sharpy developer integrations",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git"
+  }
+}
