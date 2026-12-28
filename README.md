@@ -1,6 +1,6 @@
 # Sharpy SDK
 
-One repository with five independent, object-oriented TypeScript SDKs. Inspired by the service objects in Google Apps Script: connect once, work with a typed object, and build local data fluently. ESM, zero runtime dependencies. The package is private for now; this repository is not an npm publication or a new grant of platform permissions.
+One repository with five independent, object-oriented TypeScript SDKs. Inspired by the service objects in Google Apps Script: connect once, work with a typed object, and build local data fluently. ESM, zero runtime dependencies. The source repository is separate from the npm registry; registry publication is intentionally disabled. The SDK is not a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
@@ -22,6 +22,10 @@ const draft = Sharpy.activities.newActivity('winter-puzzle');
 All three services are independently importable when you only need one. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `Sharpy` object.
 
 The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative.
+
+## Developer Wiki / Вики разработчика
+
+See the [complete bilingual developer wiki](docs/wiki/Home.md) for all five SDKs, API reference, examples, host lifecycle, security, and troubleshooting.
 
 ## Build and test
 

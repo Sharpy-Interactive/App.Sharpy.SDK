@@ -31,7 +31,7 @@ export function localeText(value: unknown, maximum: number): LocalizedText | nul
   if (!item || !exact(item, LOCALES)) return null;
   if (!LOCALES.every(key => typeof item[key] === 'string' && boundedText((item[key] as string).trim(), maximum, 1) &&
       !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(item[key] as string))) return null;
-  return Object.freeze({ ru: (item.ru as string).trim(), en: (item.en as string).trim(), uk: (item.uk as string).trim(), be: (item.be as string).trim() });
+  return Object.freeze({ ru: (item['ru'] as string).trim(), en: (item['en'] as string).trim(), uk: (item['uk'] as string).trim(), be: (item['be'] as string).trim() });
 }
 export function utcTime(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/.test(value)) return false;

@@ -3,9 +3,9 @@
   "coreRevision": "dc7fae50da61ba4f70818cc3748077f4f019b9c4",
   "files": {
     "src/activities.ts":
-      "1dfbbe645e5fd933298046fda80961b7ccb1262235dc9e905f8fde55f0ddbb7b",
+      "fca35c1e9c34c8215cd582737593e0729cf532bdae2e5347f5e6f52a13ce78f6",
     "src/bot.ts":
-      "a7883882a47f234697c6facc7bca52ce9c3622b0d685e391f0fa0ca92c8b9105",
+      "e72d9ffc6e3d8a4833f226f2db60d989a8b609b355dfe9bf79135e72d95eee0d",
     "src/console-declarations.ts":
       "7314eb62634646fa770296d077a6ebb27f05c34e403f41188405a780adaa1d01",
     "src/console-events.ts":
@@ -13,7 +13,7 @@
     "src/console.ts":
       "7b695971b593da323d584598f59e937f8949df0ea55554f7d4e030f30265343a",
     "src/core.ts":
-      "b407edad216c4136e4cacfb847950a8c2a19292718a9b54bf664528195b5e141",
+      "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
     "src/index.ts":
       "15bdb29d1bfce0c7620787bea477e5ed4f68cf35aa8b3e52d0abd7dd8841e03e",
     "src/panel-scopes.ts":
@@ -21,8 +21,8 @@
     "src/panel-wire.ts":
       "acf3303743e59ac914281f15d0c9d66b2109ab8aeefa65fcf9e365cd162c3e8c",
     "src/panels.ts":
-      "f2995ddf2a54bd894be919a8991b2be258c492d51d04e014474912b4ad8139be",
+      "8ca15a62f495907e7378fa06a71ee5ae5770367d31661e12b6c9579893eb8b7b",
     "src/tricks.ts":
-      "be0fd6303a57b3a9166144e57af6f22de308b4973bd29db7918b710b1e37e4d8"
+      "47497867c117e9af60c658936ee4e52dfc9e058087a83497faaa4427240b3064"
   }
 }

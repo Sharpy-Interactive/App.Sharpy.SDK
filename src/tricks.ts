@@ -5,10 +5,10 @@ export type GameEvent = typeof GAME_EVENTS[number];
 export interface GamePreviewConfig { version: 1; port: number; token: string }
 function parseGamePreviewConfig(input: unknown): GamePreviewConfig | null {
   const item = record(input);
-  if (!item || !exact(item, ['version', 'port', 'token']) || item.version !== 1 ||
-    typeof item.port !== 'number' || !Number.isInteger(item.port) || item.port < 1 || item.port > 65535 ||
-    typeof item.token !== 'string' || item.token.length !== 64 || !/^[a-f0-9]{64}$/.test(item.token)) return null;
-  return { version: 1, port: item.port, token: item.token };
+  if (!item || !exact(item, ['version', 'port', 'token']) || item['version'] !== 1 ||
+    typeof item['port'] !== 'number' || !Number.isInteger(item['port']) || item['port'] < 1 || item['port'] > 65535 ||
+    typeof item['token'] !== 'string' || item['token'].length !== 64 || !/^[a-f0-9]{64}$/.test(item['token'])) return null;
+  return { version: 1, port: item['port'], token: item['token'] };
 }
 export interface GamePreviewOptions {
   /** Test-only transport override. Fixed loopback URL is still constructed internally. */

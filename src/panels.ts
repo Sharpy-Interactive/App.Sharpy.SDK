@@ -38,21 +38,21 @@ const wireId = /^[a-zA-Z0-9_-]{1,64}$/;
 function parseContext(input: unknown, permissions: readonly PanelContextScope[]): PanelContext | null {
   const value = record(input);
   if (!value || !exact(value, ['layoutMode'], ['theme', 'locale', 'profile']) ||
-    (value.layoutMode !== 'grid' && value.layoutMode !== 'list')) return null;
-  const result: { layoutMode: 'grid' | 'list'; theme?: 'light' | 'dark'; locale?: string; profile?: { login: string } } = { layoutMode: value.layoutMode };
+    (value['layoutMode'] !== 'grid' && value['layoutMode'] !== 'list')) return null;
+  const result: { layoutMode: 'grid' | 'list'; theme?: 'light' | 'dark'; locale?: string; profile?: { login: string } } = { layoutMode: value['layoutMode'] };
   if (Object.hasOwn(value, 'theme')) {
-    if (!permissions.includes('ui:theme:read') || (value.theme !== 'light' && value.theme !== 'dark')) return null;
-    result.theme = value.theme;
+    if (!permissions.includes('ui:theme:read') || (value['theme'] !== 'light' && value['theme'] !== 'dark')) return null;
+    result.theme = value['theme'];
   }
   if (Object.hasOwn(value, 'locale')) {
-    if (!permissions.includes('ui:locale:read') || !boundedText(value.locale, 32, 1)) return null;
-    result.locale = value.locale;
+    if (!permissions.includes('ui:locale:read') || !boundedText(value['locale'], 32, 1)) return null;
+    result.locale = value['locale'];
   }
   if (Object.hasOwn(value, 'profile')) {
-    const profile = record(value.profile);
+    const profile = record(value['profile']);
     if (!permissions.includes('profile:public:read') || !profile || !exact(profile, ['login']) ||
-      !boundedText(profile.login, 80, 1)) return null;
-    result.profile = Object.freeze({ login: profile.login });
+      !boundedText(profile['login'], 80, 1)) return null;
+    result.profile = Object.freeze({ login: profile['login'] });
   }
   return Object.freeze(result);
 }
@@ -170,33 +170,33 @@ export class PanelApp {
     let message: Record<string, unknown> | null;
     try { message = record(copyJson(event.data, 1024 * 1024)); } catch { message = null; }
     if (!message) return this.#fail(new Error('invalid_panel_message'));
-    if (message.kind === 'init') {
+    if (message['kind'] === 'init') {
       if (this.#context || !exact(message, ['kind', 'context'])) return this.#fail(new Error('invalid_panel_init'));
-      const context = parseContext(message.context, this.#permissions);
+      const context = parseContext(message['context'], this.#permissions);
       if (!context) return this.#fail(new Error('invalid_panel_context'));
       this.#context = context;
       this.#invoke(() => this.#onInit(context, this));
       return;
     }
     if (!this.#context) return this.#fail(new Error('panel_not_initialized'));
-    if (message.kind === 'event') {
-      const id = message.id;
+    if (message['kind'] === 'event') {
+      const id = message['id'];
       if (exact(message, ['kind', 'id', 'action']) && typeof id === 'string' &&
-        wireId.test(id) && message.action === 'press' && this.#buttons.has(id)) this.#invoke(() => this.#onPress?.(id, this));
+        wireId.test(id) && message['action'] === 'press' && this.#buttons.has(id)) this.#invoke(() => this.#onPress?.(id, this));
       return;
     }
-    if (message.kind !== 'response' || typeof message.id !== 'string') return this.#fail(new Error('invalid_panel_message'));
-    const waiter = this.#pending.get(message.id);
+    if (message['kind'] !== 'response' || typeof message['id'] !== 'string') return this.#fail(new Error('invalid_panel_message'));
+    const waiter = this.#pending.get(message['id']);
     // Duplicate and late replies may never settle a newer request.
     if (!waiter) return;
-    this.#pending.delete(message.id);
+    this.#pending.delete(message['id']);
     clearTimeout(waiter.timer);
-    if (message.ok === false && exact(message, ['kind', 'id', 'ok', 'error'])) {
+    if (message['ok'] === false && exact(message, ['kind', 'id', 'ok', 'error'])) {
       waiter.reject(new Error('panel_request_denied'));
       return;
     }
-    const result = message.ok === true && exact(message, ['kind', 'id', 'ok', 'result'])
-      ? waiter.scope ? runtimeScopeResponse(message.result, waiter.scope) : runtimeHttpResponse(message.result)
+    const result = message['ok'] === true && exact(message, ['kind', 'id', 'ok', 'result'])
+      ? waiter.scope ? runtimeScopeResponse(message['result'], waiter.scope) : runtimeHttpResponse(message['result'])
       : null;
     if (result === null) waiter.reject(new Error('invalid_panel_response'));
     else waiter.resolve(result);

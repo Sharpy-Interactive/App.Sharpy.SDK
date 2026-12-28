@@ -37,14 +37,14 @@ function parseConfig(value: unknown): BotConfig | null {
   const item = record(value);
   if (!item || !exact(item, ['commandPrefix', 'minRepetitions'],
     ['minLength', 'allowSameUser', 'ignoreMentions', 'blacklistWords', 'responseEnabled', 'customResponse']) ||
-    !boundedText(item.commandPrefix, 3, 1) || !/^[!?.]+$/.test(item.commandPrefix) ||
-    !integer(item.minRepetitions, 2, 20)) return null;
-  if (Object.hasOwn(item, 'minLength') && !integer(item.minLength, 1, 1000)) return null;
+    !boundedText(item['commandPrefix'], 3, 1) || !/^[!?.]+$/.test(item['commandPrefix']) ||
+    !integer(item['minRepetitions'], 2, 20)) return null;
+  if (Object.hasOwn(item, 'minLength') && !integer(item['minLength'], 1, 1000)) return null;
   for (const key of ['allowSameUser', 'ignoreMentions', 'responseEnabled']) {
     if (Object.hasOwn(item, key) && typeof item[key] !== 'boolean') return null;
   }
-  if (Object.hasOwn(item, 'blacklistWords') && !boundedText(item.blacklistWords, 1000)) return null;
-  if (Object.hasOwn(item, 'customResponse') && !boundedText(item.customResponse, 500)) return null;
+  if (Object.hasOwn(item, 'blacklistWords') && !boundedText(item['blacklistWords'], 1000)) return null;
+  if (Object.hasOwn(item, 'customResponse') && !boundedText(item['customResponse'], 500)) return null;
   return { ...item } as unknown as BotConfig;
 }
 async function boundedResponse(response: Response): Promise<unknown> {
@@ -110,29 +110,29 @@ export class SharpyBot {
 
   async getAssignments(): Promise<BotAssignments> {
     const data = record(await this.#request('assignments'));
-    if (!data || !exact(data, ['botId', 'pollAfterMs', 'channels']) || data.botId !== this.#botId ||
-      !integer(data.pollAfterMs, 1000, 3600000) || !Array.isArray(data.channels) || data.channels.length > 500) throw new Error('invalid_bot_assignments');
+    if (!data || !exact(data, ['botId', 'pollAfterMs', 'channels']) || data['botId'] !== this.#botId ||
+      !integer(data['pollAfterMs'], 1000, 3600000) || !Array.isArray(data['channels']) || data['channels'].length > 500) throw new Error('invalid_bot_assignments');
     const channels: BotAssignments['channels'] = [];
     const names = new Set<string>();
-    for (const raw of data.channels) {
+    for (const raw of data['channels']) {
       const item = record(raw);
-      const config = parseConfig(item?.config);
-      if (!item || !exact(item, ['channel', 'config']) || !channel(item.channel) ||
-        names.has(item.channel) || !config) throw new Error('invalid_bot_assignment');
-      names.add(item.channel);
-      channels.push({ channel: item.channel, config });
+      const config = parseConfig(item?.['config']);
+      if (!item || !exact(item, ['channel', 'config']) || !channel(item['channel']) ||
+        names.has(item['channel']) || !config) throw new Error('invalid_bot_assignment');
+      names.add(item['channel']);
+      channels.push({ channel: item['channel'], config });
     }
-    return { botId: this.#botId, pollAfterMs: data.pollAfterMs, channels };
+    return { botId: this.#botId, pollAfterMs: data['pollAfterMs'], channels };
   }
 
   async reportEvent(event: BotEvent): Promise<void> {
     const item = record(copyJson(event, 4096));
-    if (!item || !exact(item, ['kind'], ['channel', 'detail']) || !BOT_EVENTS.some(kind => item.kind === kind) ||
-      (Object.hasOwn(item, 'channel') && !channel(item.channel)) ||
-      (!item.channel && !['connected', 'disconnected', 'info', 'error'].includes(String(item.kind))) ||
-      (Object.hasOwn(item, 'detail') && !boundedText(item.detail, 300))) throw new Error('invalid_bot_event');
+    if (!item || !exact(item, ['kind'], ['channel', 'detail']) || !BOT_EVENTS.some(kind => item['kind'] === kind) ||
+      (Object.hasOwn(item, 'channel') && !channel(item['channel'])) ||
+      (!item['channel'] && !['connected', 'disconnected', 'info', 'error'].includes(String(item['kind']))) ||
+      (Object.hasOwn(item, 'detail') && !boundedText(item['detail'], 300))) throw new Error('invalid_bot_event');
     const data = record(await this.#request('events', item));
-    if (!data || !exact(data, ['ok']) || data.ok !== true) throw new Error('invalid_bot_ack');
+    if (!data || !exact(data, ['ok']) || data['ok'] !== true) throw new Error('invalid_bot_ack');
   }
 
   async updatePresence(channels: readonly string[]): Promise<number> {
@@ -140,7 +140,7 @@ export class SharpyBot {
       !Array.from(channels).every(channel) || new Set(channels).size !== channels.length) throw new Error('invalid_bot_presence');
     const payload = [...channels];
     const data = record(await this.#request('presence', { channels: payload }));
-    if (!data || !exact(data, ['ok', 'channels']) || data.ok !== true || data.channels !== payload.length) throw new Error('invalid_bot_ack');
+    if (!data || !exact(data, ['ok', 'channels']) || data['ok'] !== true || data['channels'] !== payload.length) throw new Error('invalid_bot_ack');
     return payload.length;
   }
 }
