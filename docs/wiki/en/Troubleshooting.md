@@ -4,7 +4,7 @@
 
 | Symptom/error | What to check |
 | --- | --- |
-| Cannot resolve package/subpath | Build SDK first; use NodeNext/package exports. Git installation needs the reviewed prepare script. Bot/Tricks/Node are intentionally not browser modules. |
+| Cannot resolve package/subpath | Install the exact npm version; use NodeNext/package exports. Only source or Git installation needs a build or the reviewed prepare script. Bot/Tricks/Node are intentionally not browser modules. |
 | invalid_activity_manifest | Four locales, exact v1 schema, overview view, entrypoint path, true UTC dates, allowed IDs; no executable extra fields. |
 | Activity eligible locally but unavailable on site | Host review/status, account eligibility, season, exact approved version and runtime capability. An imported draft is not executable. |
 | Console namespace unavailable | Verify the actual host supports lowercase scoped sharpy; do not assume installed SDK changes the host. |

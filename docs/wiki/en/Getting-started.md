@@ -21,7 +21,7 @@ If you want a ready-made starter, use one of the public GitHub templates:
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` in Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates currently use `@sharpichka/sdk@0.1.0` from the public registry with a committed lockfile. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ## 3. Install in your own repository
 
@@ -31,13 +31,13 @@ Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [n
 npm install --save-exact @sharpichka/sdk@0.1.0
 ```
 
-Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. New registry releases can take time to propagate: if the archive temporarily returns HTTP 404, use the exact, tested Git fallback below. This builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
+Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. A clean, anonymous registry download of version 0.1.0 was verified against its published SHA-512 integrity. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
 
 ```sh
 npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
 ```
 
-The current starter templates use the verified Git dependency until clean installation from the registry is confirmed. Both installation methods expose the same SDK surface.
+The npm and Git installation methods expose the same SDK surface.
 
 To work on the SDK itself:
 
