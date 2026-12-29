@@ -18,6 +18,8 @@ The SDK provides typed, object-oriented developer interfaces and reusable host m
 
 10. [Permissions, queue and player](Host-bindings.md) — pure permission engine and typed host adapters.
 
+11. [Permission guards and decorators](Permission-guards.md) — request-bound method, accessor and class constraints (unreleased source).
+
 ## Status and boundaries
 
 Package version 0.2.0; manifest/protocol version 1. The source repository, wiki and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under MIT. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.

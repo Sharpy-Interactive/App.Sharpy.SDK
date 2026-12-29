@@ -48,7 +48,7 @@ The pinned Git source contains the same mechanisms as 0.2.0; its package metadat
 
 ## Development: reusable runtime state (0.3.0, unreleased)
 
-The new source namespace `sharpy.state` and subpath `@sharpichka/sdk/state` provide bounded mechanisms with explicit clocks, limits and host timer adapters. See [runtime-state reference (EN)](docs/wiki/en/Runtime-state.md) / [RU](docs/wiki/ru/Runtime-state.md). They are not distributed storage or server authorization. The current published package remains 0.2.0 until the next package release.
+The new source namespace `sharpy.state` and subpath `@sharpichka/sdk/state` provide bounded mechanisms with explicit clocks, limits and host timer adapters. See [runtime-state reference (EN)](docs/wiki/en/Runtime-state.md) / [RU](docs/wiki/ru/Runtime-state.md). They are not distributed storage or server authorization. The same unreleased source adds host-bound `permissions.createGuards`, method/accessor decorators, inherited class constraints and immutable rule builders. See [permission guards (EN)](docs/wiki/en/Permission-guards.md) / [RU](docs/wiki/ru/Permission-guards.md). The current published package remains 0.2.0 until the next package release.
 
 ## Build and test
 

@@ -10,7 +10,8 @@ export const sharpy = Object.freeze({ permissions, queue, player, state, bot: bo
 export type { BotClient, BotOptions, BotAssignments, BotEvent } from './bot.js';
 export type { TricksClient, GamePreviewConfig, GameEvent } from './tricks.js';
 
-export type { RoleFacts, RoleRule, PermissionDecision } from './permissions.js';
+export { PermissionDeniedError } from './permissions.js';
+export type { RoleFacts, RoleRule, PermissionDecision, PermissionDenialReason, PermissionContextResolver } from './permissions.js';
 
 export type { QueueBackend, QueueAddOptions, QueueBackendOptions } from './queue.js';
 export type { PlayerBackend } from './player.js';

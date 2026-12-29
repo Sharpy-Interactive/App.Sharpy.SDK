@@ -65,7 +65,7 @@
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs && npm run test:types",
     "prepare": "npm run build",
-    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck tests/types/host-bindings.ts"
+    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck --experimentalDecorators tests/types/host-bindings.ts tests/types/permission-guards.ts"
   },
   "devDependencies": {
     "typescript": "5.9.3"

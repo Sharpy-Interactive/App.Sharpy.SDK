@@ -19,7 +19,8 @@ export type { RuntimeService, ConsoleScript, ConsoleContext } from './console.js
 export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOptions, PanelCapabilityManifest } from './panels.js';
 export type { Locale, LocalizedText, Json } from './core.js';
 
-export type { RoleFacts, RoleRule, PermissionDecision } from './permissions.js';
+export { PermissionDeniedError } from './permissions.js';
+export type { RoleFacts, RoleRule, PermissionDecision, PermissionDenialReason, PermissionContextResolver } from './permissions.js';
 
 export type { QueueBackend, QueueAddOptions, QueueBackendOptions } from './queue.js';
 export type { PlayerBackend } from './player.js';

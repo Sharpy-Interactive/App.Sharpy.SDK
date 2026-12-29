@@ -1,3 +1,7 @@
+import { createPermissionGuards, permissionRules } from './permission-guards.js';
+export { createPermissionGuards, permissionRules, PermissionDeniedError } from './permission-guards.js';
+export type { PermissionDenialReason, PermissionContextResolver } from './permission-guards.js';
+
 /** A server-owned snapshot. Only explicit own boolean values can confer a role. */
 export type RoleFacts<Role extends string> = Readonly<Partial<Record<Role, boolean>>>;
 
@@ -153,4 +157,4 @@ export function createPermissions<const Role extends string, const Action extend
 }
 
 /** Pure helpers shared by browser previews and authoritative server adapters. */
-export const permissions = Object.freeze({ create: createPermissions, matchesScope, bindRoles });
+export const permissions = Object.freeze({ create: createPermissions, matchesScope, bindRoles, createGuards: createPermissionGuards, rules: permissionRules });
