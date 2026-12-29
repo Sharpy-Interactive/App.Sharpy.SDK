@@ -20,4 +20,4 @@ export type { PlayerBackend } from './player.js';
 export type { Clock, CooldownOptions, CooldownStore, VoteOptions, VoteResult, VoteStore, RateLimiterOptions, RateLimiter, SchedulerOptions, Scheduler, TimerHost, ScheduledJobInfo, DeadlineSchedulerOptions, DeadlineScheduler, ScheduleTick } from './runtime-state.js';
 
 export { AchievementCapabilityError, AchievementBuilder } from './achievements.js';
-export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementHostAdapter } from './achievements.js';
+export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementScope, AchievementSubject, VersionedAchievementDefinition, AchievementDefinitionPage, AchievementAuthorityEvidence, ScopedAchievementHostAdapter } from './achievements.js';

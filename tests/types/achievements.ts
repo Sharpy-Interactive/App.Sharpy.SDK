@@ -11,10 +11,8 @@ void reader.getProgress('first-run');
 void reader.getProgress('unknown');
 // @ts-expect-error read-only capability
 void reader.unlock('first-run', 'event:1');
-const host = catalog.connectHost({ getState: async () => state, increment: async (_, amount, operationId) => { void operationId; return { ...state, progress: amount }; } });
-void host.increment('distance', 0.5, 'event:2');
-// @ts-expect-error required idempotency key
-void host.unlock('distance');
+// @ts-expect-error catalog is read-only and has no unscoped host mutation entry point
+void catalog.connectHost({ getState: async () => state });
 
 import type { ScopedAchievementHostAdapter, AchievementSubject } from '@sharpichka/sdk';
 const scopedAdapter: ScopedAchievementHostAdapter = {

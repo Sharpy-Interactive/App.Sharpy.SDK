@@ -33,34 +33,36 @@ test('read mode exposes no write capabilities or default grants', async () => {
   const denied = catalog.read({getState: async () => { throw Error('access denied'); }});
   await assert.rejects(denied.getProgress('first-run'), /access denied/);
 });
-test('host mutations fail closed unless explicitly provided, validate before call', async () => {
+test('local catalog is read-only; scoped host writes fail closed and validate before adapter calls', async () => {
   const catalog = achievements.catalog([definition]);
-  const host = catalog.connectHost({getState: async () => locked});
-  await assert.rejects(host.unlock('first-run','event:1'), AchievementCapabilityError);
-  await assert.rejects(host.increment('first-run',1,'event:1'), AchievementCapabilityError);
+  assert.equal('connectHost' in catalog, false);
+  const scopes = ['achievements:progress:write:self', 'achievements:unlock'];
+  const self = {kind:'self'};
+  const host = achievements.connectHost({effectiveScopes:()=>scopes});
+  await assert.rejects(host.unlock('first-run',self,{receipt:'host:event:1'},'event:1'), AchievementCapabilityError);
+  await assert.rejects(host.increment('first-run',self,1,'event:1'), AchievementCapabilityError);
   let calls = 0;
-  const bounded = catalog.connectHost({getState: async () => locked, increment: async () => { calls++; return locked; }});
-  for (const invalid of [-1,0,1.2,Infinity,4]) await assert.rejects(bounded.increment('first-run',invalid,'event:1'), /invalid/);
-  await assert.rejects(bounded.increment('first-run',1,''), /operation_id/);
+  const bounded = achievements.connectHost({effectiveScopes:()=>scopes, increment: async () => { calls++; return locked; }});
+  for (const invalid of [-1,0,Infinity,Number.MAX_SAFE_INTEGER+1]) await assert.rejects(bounded.increment('first-run',self,invalid,'event:1'), /invalid/);
+  await assert.rejects(bounded.increment('first-run',self,1,''), /operation_id/);
   assert.equal(calls,0);
 });
-test('host owns idempotency and grants; threshold does not automatically unlock', async () => {
-  const catalog = achievements.catalog([definition]);
-  let state = locked; const operations = new Set();
-  const host = catalog.connectHost({
-    getState: async () => state,
-    increment: async (id,amount,key) => {
-      assert.equal(id,'first-run');
+test('scoped host owns idempotency and grants; threshold does not automatically unlock', async () => {
+  let state = locked; const operations = new Set(); const self={kind:'self'};
+  const host = achievements.connectHost({
+    effectiveScopes:()=>['achievements:progress:write:self','achievements:unlock'],
+    increment: async (id,subject,amount,key) => {
+      assert.equal(id,'first-run'); assert.deepEqual(subject,self);
       if (!operations.has(key)) { operations.add(key); state={...state,progress:Math.min(3,state.progress+amount)}; }
       return state;
     },
-    setProgress: async (_,value,key) => { assert.equal(key,'set:1'); state={...state,progress:value}; return state; },
-    unlock: async (_,key) => { assert.equal(key,'unlock:1'); state={...state,unlocked:true,unlockedAt:'2026-01-01T00:00:00Z'};return state; },
+    setProgress: async (_,subject,value,key) => { assert.deepEqual(subject,self); assert.equal(key,'set:1'); state={...state,progress:value}; return state; },
+    unlock: async (_,subject,evidence,key) => { assert.deepEqual(subject,self); assert.deepEqual(evidence,{receipt:'server:run'}); assert.equal(key,'unlock:1'); state={...state,unlocked:true,unlockedAt:'2026-01-01T00:00:00Z'};return state; },
   });
-  assert.equal((await host.increment('first-run',1,'inc:1')).progress,1);
-  assert.equal((await host.increment('first-run',1,'inc:1')).progress,1);
-  assert.equal((await host.setProgress('first-run',3,'set:1')).unlocked,false);
-  assert.equal((await host.unlock('first-run','unlock:1')).unlocked,true);
+  assert.equal((await host.increment('first-run',self,1,'inc:1')).progress,1);
+  assert.equal((await host.increment('first-run',self,1,'inc:1')).progress,1);
+  assert.equal((await host.setProgress('first-run',self,3,'set:1')).unlocked,false);
+  assert.equal((await host.unlock('first-run',self,{receipt:'server:run'},'unlock:1')).unlocked,true);
 });
 test('rejects malformed or out-of-range authoritative state', async () => {
   const catalog = achievements.catalog([definition]);

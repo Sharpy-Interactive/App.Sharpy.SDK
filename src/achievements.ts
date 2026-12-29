@@ -31,17 +31,8 @@ export interface AchievementReadAdapter<Id extends string = string> {
   getState(id: Id): Promise<AchievementState>;
 }
 
-/** Only trusted hosts should supply these methods. Every operation must be
- * authorized for the current subject and catalog, atomic and idempotent by
- * operationId. The SDK forwards requests; it cannot grant an achievement. */
-export interface AchievementHostAdapter<Id extends string = string> extends AchievementReadAdapter<Id> {
-  setProgress?(id: Id, value: number, operationId: string): Promise<AchievementState>;
-  increment?(id: Id, amount: number, operationId: string): Promise<AchievementState>;
-  unlock?(id: Id, operationId: string): Promise<AchievementState>;
-}
-
 export class AchievementCapabilityError extends Error {
-  constructor(public readonly capability: 'setProgress' | 'increment' | 'unlock' | AchievementScope) {
+  constructor(public readonly capability: AchievementScope) {
     super('achievement_capability_unavailable');
     this.name = 'AchievementCapabilityError';
   }
@@ -128,9 +119,9 @@ export class AchievementBuilder<Id extends string> {
   }
 }
 
-function checkedProgress(value: unknown, rule: AchievementProgress, increment = false): number {
+function checkedProgress(value: unknown, rule: AchievementProgress): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 ||
-    (increment && value <= 0) || value > rule.target ||
+    value > rule.target ||
     (rule.kind === 'counter' && !Number.isSafeInteger(value))) throw new RangeError('invalid_achievement_progress');
   return value;
 }
@@ -178,28 +169,7 @@ export function createAchievementCatalog<const Id extends string>(definitions: r
     });
   }
 
-  function connectHost(adapter: AchievementHostAdapter<Id>) {
-    const reader = read(adapter);
-    async function setProgress(id: Id, value: number, operationId: string): Promise<AchievementState> {
-      const definition = getDefinition(id);
-      if (typeof adapter.setProgress !== 'function') throw new AchievementCapabilityError('setProgress');
-      return checkedState(await adapter.setProgress(id, checkedProgress(value, definition.progress),
-        checkedOperationId(operationId)), definition.progress);
-    }
-    async function increment(id: Id, amount: number, operationId: string): Promise<AchievementState> {
-      const definition = getDefinition(id);
-      if (typeof adapter.increment !== 'function') throw new AchievementCapabilityError('increment');
-      return checkedState(await adapter.increment(id, checkedProgress(amount, definition.progress, true),
-        checkedOperationId(operationId)), definition.progress);
-    }
-    async function unlock(id: Id, operationId: string): Promise<AchievementState> {
-      const definition = getDefinition(id);
-      if (typeof adapter.unlock !== 'function') throw new AchievementCapabilityError('unlock');
-      return checkedState(await adapter.unlock(id, checkedOperationId(operationId)), definition.progress);
-    }
-    return Object.freeze({ ...reader, setProgress, increment, unlock });
-  }
-  return Object.freeze({ getDefinition, list: () => list, read, connectHost });
+  return Object.freeze({ getDefinition, list: () => list, read });
 }
 
 /** A server-bound namespace is implicit. Never accept a raw account ID;
@@ -224,6 +194,10 @@ export interface ScopedAchievementHostAdapter {
   effectiveScopes(): readonly AchievementScope[];
   getDefinition?(id: string): Promise<VersionedAchievementDefinition>;
   listDefinitions?(limit: number, cursor: string | null): Promise<AchievementDefinitionPage>;
+  /** Register only a declaration matching the exact currently reviewed
+   * artifact catalog in the bound activity namespace. The host verifies
+   * the full definition and version before any persistence; callers cannot
+   * create arbitrary runtime definitions or update existing metadata. */
   createDefinition?(definition: AchievementDefinition, operationId: string): Promise<VersionedAchievementDefinition>;
   getState?(id: string, subject: AchievementSubject): Promise<AchievementState>;
   setProgress?(id: string, subject: AchievementSubject, value: number, operationId: string): Promise<AchievementState>;
