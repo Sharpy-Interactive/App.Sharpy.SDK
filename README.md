@@ -1,6 +1,6 @@
 # Sharpy SDK
 
-One repository with five independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under the MIT license. The SDK is not a new grant of platform permissions.
+One repository with independent, object-oriented TypeScript SDKs. Inspired by WebExtension API namespaces: one lowercase sharpy object, explicitly scoped services, and typed fluent builders. ESM, zero runtime dependencies. The source repository and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under the MIT license. The SDK is not a new grant of platform permissions.
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
@@ -180,3 +180,20 @@ Tricks implements the existing ChaosTricks Universal SDK v1 receiver contract an
 ---
 
 RU: пять изолированных объектно-ориентированных точек входа для разработчиков. Импорт активности является проверкой метаданных, а не запуском; разрешения выдаёт только хост. Bot/Tricks предназначены исключительно для доверенного процесса Node. Сборка исходников доступна из репозитория; внешняя публикация и автоматический деплой не выполнялись.
+
+## Permission policies
+
+The browser and Node entry points expose the same stateless helpers. The host owns the role catalog, verifies identities and chooses the grants. No environment variables or provider credentials are read by this module.
+
+```ts
+import { sharpy } from '@sharpichka/sdk';
+
+const policy = sharpy.permissions.create({
+  roles: ['team.author', 'team.suspended'],
+  grants: { publish: ['team.author'] },
+});
+const roles = sharpy.permissions.bindRoles('team', ['author', 'suspended'], verifiedMembership);
+const decision = policy.explain('publish', roles, { not: 'team.suspended' });
+```
+
+Check the subject and resource with `matchesScope` before binding membership. Use complete verified evidence for negative rules. Missing roles count as absent. Evaluate again on the server for every protected operation. Browser results are suitable for display only.
