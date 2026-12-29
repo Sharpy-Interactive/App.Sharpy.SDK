@@ -43,10 +43,10 @@ npm install --save-exact @sharpichka/sdk@0.4.0
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#7b387c53758907be19674613554c19324d46cfe0'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#b8d8a68e46ebb6351577e4f537946b0b50436dda'
 ```
 
-The pinned Git source contains the same runtime mechanisms as package 0.3.0.
+The pinned Git source contains the same runtime mechanisms as package 0.4.0.
 
 ## Reusable runtime state and permission guards (0.3.0)
 
