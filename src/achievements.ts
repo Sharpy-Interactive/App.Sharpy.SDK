@@ -331,7 +331,7 @@ export function connectScopedAchievementHost(adapter: ScopedAchievementHostAdapt
   });
 }
 
-export const achievements = Object.freeze({
+const achievements = Object.freeze({
   define: defineAchievement,
   newAchievement: <const Id extends string>(id: Id) => new AchievementBuilder(id),
   catalog: createAchievementCatalog,
@@ -339,7 +339,9 @@ export const achievements = Object.freeze({
   scopes: ACHIEVEMENT_SCOPES,
   connectHost: connectScopedAchievementHost,
 });
-export const sharpy = Object.freeze({ achievements });
+
 
 export { ACHIEVEMENT_SCOPES } from './activity-scopes.js';
 export type { AchievementScope } from './activity-scopes.js';
+
+export default achievements;

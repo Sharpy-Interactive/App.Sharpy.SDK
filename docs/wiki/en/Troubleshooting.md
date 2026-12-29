@@ -34,11 +34,11 @@ Old prototype function-like factories, uppercase namespace and unscoped Console 
 
 For new code:
 
-1. Import lowercase `sharpy` from the root, a browser-safe service subpath, or a Node-only subpath.
+1. Import the default service from its specific subpath, e.g. `import activities from "@sharpichka/sdk/activities"`.
 2. Build Activity or Panel view data through instance methods and serialize the result when needed.
 3. Manage explicit panel/game lifecycle with `close()`.
 4. Receive data asynchronously through the same bounded capability methods; don't replace them with custom transport/RPC.
-5. Update hosted Console scripts to scoped lowercase properties: `sharpy.queue.clear()`, `sharpy.storage.local.get(key)`, `sharpy.runtime.event`. The old `Sharpy.console` and bare globals are absent. Do not introduce the SDK tooling namespace into the hosted script.
+5. Hosted Console uses static imports such as `import queue from "@sharpichka/sdk/queue"`. Root imports, global `sharpy` and arbitrary modules are no longer supported.
 
 ## Test checklist
 

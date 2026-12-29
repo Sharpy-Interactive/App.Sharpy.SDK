@@ -19,17 +19,17 @@ If you want a ready-made starter, use one of the public GitHub templates:
 
 | Template | Entry point |
 | --- | --- |
-| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` in Node |
-| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` for validated metadata |
+| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `botSdk` in Node |
+| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For manifest v2 and scoped achievements, install version 0.6.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For manifest v2 and scoped achievements, install version 0.7.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ## 3. Install in your own repository
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.6.0
+npm install --save-exact @sharpichka/sdk@0.7.0
 ```
 
 Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
@@ -52,37 +52,28 @@ npm test
 
 The build produces ES modules and type declarations in `dist/`. The dependency is development-only; the compiled SDK has no runtime dependencies. A separate local project can also use `npm install ../App.Sharpy.SDK` after building the checkout.
 
-## 4. Import the namespace
+## 4. Import only the module you need
 
-Root browser-safe imports:
-
-```ts
-import { sharpy } from '@sharpichka/sdk';
-
-console.log(sharpy.version); // protocol version
-console.log(sharpy.runtime.getHookNames());
-console.log(sharpy.activities.getManifestPath());
-```
-
-Use a tree-shakeable subpath when only one browser service is needed, e.g.:
+Each service has its own ESM default export. There is no aggregate root or Node namespace.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/panels';
-const view = sharpy.panels.newStack().addText('Hello');
+import activities from '@sharpichka/sdk/activities';
+import panels from '@sharpichka/sdk/panels';
+import consoleSdk from '@sharpichka/sdk/console';
+
+const view = panels.newStack().addText('Hello');
+console.log(consoleSdk.getHookNames());
+console.log(activities.getManifestPath());
 ```
 
-Other browser-safe subpaths are `@sharpichka/sdk/activities` and `@sharpichka/sdk/console`, exposing `sharpy.activities` and `sharpy.runtime`.
-
-Node-only imports:
+Other browser-safe modules: permissions, queue, player, state, achievements and activity-worker. Import shared types from `@sharpichka/sdk/types`. Bot and Tricks are Node-only:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/node';
-// sharpy.bot.connect(...), sharpy.tricks.connect(...)
+import botSdk from '@sharpichka/sdk/bot';
+import tricksSdk from '@sharpichka/sdk/tricks';
 ```
 
-Use `@sharpichka/sdk/bot` or `@sharpichka/sdk/tricks` for a single Node service. Normal browser bundlers cannot resolve these exports. Do not put credentials in web applications.
-
-The **actual hosted Console runtime** injects its own scoped `sharpy` object, not the SDK developer-tooling namespace. See [Console](Console.md).
+Do not put credentials in web applications. Hosted Console scripts resolve a separate finite set of virtual default imports, not arbitrary package imports. See [Console](Console.md).
 
 ## 5. Verify before review
 

@@ -9,9 +9,9 @@ Console — среда низкокодовых сценариев Sharpy. SDK �
 Для инструментов редактора и локальных тестов импортируйте сервис runtime:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/console';
+import consoleSdk from '@sharpichka/sdk/console';
 
-const testable = sharpy.runtime.newScript(ctx => {
+const testable = consoleSdk.newScript(ctx => {
   if (ctx.event?.name === 'onTrackStart' && ctx.track) ctx.bot?.log(ctx.track.title);
 });
 testable.run({ params: {} }); // автономно, без сети и авторизации пользователя
@@ -19,11 +19,15 @@ testable.run({ params: {} }); // автономно, без сети и авто
 
 `ConsoleScript<R>` возвращает ровно результат переданной функции. Используйте заглушки объектов возможностей. Для развёрнутых сценариев единственным исполнительным механизмом остаются AST-интерпретатор хоста и его проверенный контекст.
 
-Рабочее пространство имён внедряет совместимый хост. Не импортируйте служебные инструменты SDK внутрь такого сценария. Значения и методы доступны только в нижнем регистре через `sharpy`:
+Совместимый хост разрешает конечный набор статических default-импортов виртуальных модулей. Сценарий не загружает npm-пакеты и не получает глобального объекта SDK:
 
 ```js
-if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
-  sharpy.bot.log(sharpy.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+if (runtime.event?.name === 'onTrackStart' && track) {
+  bot.log(track.title);
 }
 ```
 
@@ -31,7 +35,7 @@ if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
 
 ## 2. Каталог хуков
 
-Метод `sharpy.runtime.getHookNames()` **служебного SDK** возвращает существующие имена:
+Метод `consoleSdk.getHookNames()` **служебного SDK** возвращает существующие имена:
 
 | Хук | Поля полезных данных |
 | --- | --- |
@@ -49,8 +53,12 @@ if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
 Совместимый хост реализует отдельное пространство слушателей для каждого хука. Регистрируйте обработчик только подходящего текущего события на этапе начальной инициализации:
 
 ```js
-sharpy.runtime.onTrackStart.addListener(event => {
-  sharpy.bot.log(event.data.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+runtime.onTrackStart.addListener(event => {
+  bot.log(event.data.track.title);
 });
 ```
 
@@ -58,18 +66,18 @@ sharpy.runtime.onTrackStart.addListener(event => {
 
 ## 4. Карта ограниченных возможностей
 
-`sharpy.runtime.getSandboxDeclarations()` генерирует типы редактора и единственный типизированный ambient-объект `sharpy`. `getSandboxBindings()` возвращает независимую копию точных путей от исходной возможности к свойству доверенного хоста (26 существующих обёрток, а не изменяемые разрешения). Слушатели хост строит отдельно.
+`consoleSdk.getSandboxDeclarations()` генерирует типы редактора и ambient-декларации разрешённых виртуальных модулей. `getSandboxModules()` возвращает точные спецификаторы и пути обёрток хоста. `getSandboxBindings()` возвращает независимую копию точных путей от исходной возможности к свойству доверенного хоста (26 существующих обёрток, а не изменяемые разрешения). Слушатели хост строит отдельно.
 
 | Назначение | Обёртки, предоставляемые хостом |
 | --- | --- |
-| Воспроизведение | sharpy.track, sharpy.queue, sharpy.player, sharpy.blacklist, sharpy.sounds |
-| Взаимодействия | sharpy.user, sharpy.reward, sharpy.bot, sharpy.chat, sharpy.suggestions |
-| Состояние | sharpy.points, sharpy.storage.local, sharpy.cooldown, sharpy.votes |
-| Вспомогательные | sharpy.command, sharpy.schedule, sharpy.utils, sharpy.ui, sharpy.perms |
-| Runtime | sharpy.runtime.event, message, params, settings, sleep, t |
-| Сеть | sharpy.http (существующая ограниченная обёртка хоста) |
+| Воспроизведение | track, queue, player, blacklist, sounds |
+| Взаимодействия | user, reward, bot, chat, suggestions |
+| Состояние | points, storage.local, cooldown, votes |
+| Вспомогательные | command, schedule, utils, ui, perms |
+| Runtime | runtime.event, message, params, settings, sleep, t |
+| Сеть | http (существующая ограниченная обёртка хоста) |
 
-Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `sharpy.storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
+Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
 
 ## 5. Лимиты и ошибки
 

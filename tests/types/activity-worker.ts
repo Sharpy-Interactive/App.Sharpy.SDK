@@ -1,9 +1,8 @@
-import { sharpy, type ActivityWorkerTransport } from '@sharpichka/sdk/activities';
-import { parseActivityHostMessage } from '@sharpichka/sdk/activities';
+import worker, { type ActivityWorkerTransport, parseActivityHostMessage } from '@sharpichka/sdk/activity-worker';
 declare const port: ActivityWorkerTransport;
-const app = sharpy.activities.worker.createApp(port, {
+const app = worker.createApp(port, {
   onInit(context, self) {
-    self.render(sharpy.activities.worker.view().addText(context.view));
+    self.render(worker.view().addText(context.view));
     // @ts-expect-error no account identity in context
     void context.ownerId;
   },

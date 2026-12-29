@@ -1,18 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sharpy } from '@sharpichka/sdk';
-import { sharpy as nodeSdk } from '@sharpichka/sdk/node';
-import { createPermissions, bindRoles, matchesScope } from '@sharpichka/sdk/permissions';
+import permissions, { createPermissions, bindRoles, matchesScope } from '@sharpichka/sdk/permissions';
 
 const definition = () => ({
   roles: ['team.author', 'team.reviewer', 'team.suspended'],
   grants: { publish: ['team.author'], review: ['team.reviewer'] },
 });
 
-test('both entry points expose the generic API without host configuration', () => {
-  assert.equal(sharpy.permissions, nodeSdk.permissions);
-  assert.equal(sharpy.permissions.create, createPermissions);
-  assert.equal(sharpy.permissions.can, undefined);
+test('default permissions module exposes generic API without host configuration', () => {
+  assert.equal(permissions.create, createPermissions);
+  assert.equal(permissions.can, undefined);
 });
 
 test('scope checks require nonempty, matching own identity dimensions', () => {

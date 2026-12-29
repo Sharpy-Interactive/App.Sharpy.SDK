@@ -1,7 +1,6 @@
 import { ACTIVITY_SCOPES, SENSITIVE_ACTIVITY_SCOPES, effectiveActivityScopes, parseActivityScopes, parseActivityScopeJustifications,
   type ActivityScope, type ActivityScopeJustifications, type ActivityLaunchMode } from './activity-scopes.js';
 import { defineActivityAchievement, type AchievementDefinition } from './achievements.js';
-import { activityWorker } from './activity-worker.js';
 import { parseRuntimeNetwork, type RuntimeNetwork } from './panel-wire.js';
 import { SDK_VERSION, exact, isSlug, localeText, record, utcTime, type Locale, type LocalizedText } from './core.js';
 
@@ -231,7 +230,6 @@ export class ActivityBuilder {
 
 /** Google Apps-style service object, metadata only, not host privileges. */
 export class ActivitiesService {
-  readonly worker = activityWorker;
   readonly scopes = ACTIVITY_SCOPES;
   readonly sensitiveScopes = SENSITIVE_ACTIVITY_SCOPES;
   getEffectiveScopes = effectiveActivityScopes;
@@ -245,10 +243,7 @@ export class ActivitiesService {
   readReviewedLegacyManifest = readReviewedLegacyManifest;
   newActivity(id: string): ActivityBuilder { return new ActivityBuilder(id); }
 }
-export const sharpy = Object.freeze({ activities: Object.freeze(new ActivitiesService()) });
-
-export { ACTIVITY_WORKER_RUNTIME, activityWorker, ActivityViewBuilder, ActivityWorkerApp, parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage } from './activity-worker.js';
-export type { ActivityWorkerRuntime, ActivityNode, ActivityWorkerContext, ActivityHostMessage, ActivityWorkerMessage, ActivityWorkerTransport, ActivityWorkerOptions } from './activity-worker.js';
+export default Object.freeze(new ActivitiesService());
 
 export { ACTIVITY_SCOPES, ACTIVITY_LAUNCH_SCOPES, ACHIEVEMENT_SCOPES, SENSITIVE_ACTIVITY_SCOPES,
   effectiveActivityScopes, parseActivityScopes, parseActivityScopeJustifications } from './activity-scopes.js';

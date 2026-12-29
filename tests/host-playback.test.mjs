@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createQueue, createLocalQueue } from '@sharpichka/sdk/queue';
-import { createPlayer } from '@sharpichka/sdk/player';
-import { sharpy } from '@sharpichka/sdk';
+import queueSdk, { createQueue, createLocalQueue } from '@sharpichka/sdk/queue';
+import playerSdk, { createPlayer } from '@sharpichka/sdk/player';
 
 test('host binds only known add options and propagates results and failures', async () => {
   const signal = new AbortController().signal;
@@ -126,10 +125,10 @@ test('player controls preserve current backend, acknowledgement and force semant
 });
 
 test('browser and explicit queue/player entries expose factories without a bound host', () => {
-  assert.equal(sharpy.queue.create, createQueue);
-  assert.equal(sharpy.player.create, createPlayer);
-  assert.equal(sharpy.queue.addTrack, undefined);
-  assert.equal(sharpy.player.play, undefined);
-  assert.equal(Object.isFrozen(sharpy.queue), true);
+  assert.equal(queueSdk.create, createQueue);
+  assert.equal(playerSdk.create, createPlayer);
+  assert.equal(queueSdk.addTrack, undefined);
+  assert.equal(playerSdk.play, undefined);
+  assert.equal(Object.isFrozen(queueSdk), true);
 });
 

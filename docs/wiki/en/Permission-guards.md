@@ -5,10 +5,8 @@
 The SDK supplies generic authorization mechanics, not platform roles, grants, identities or policies. Build a policy using `permissions.create`, then bind it to a synchronous trusted host resolver. Decorators are supported with TypeScript's legacy `experimentalDecorators: true` option. They need no metadata package and do not require `emitDecoratorMetadata`.
 
 ```ts
-import { sharpy, PermissionDeniedError } from '@sharpichka/sdk';
-import type { RoleFacts } from '@sharpichka/sdk';
+import permissions, { PermissionDeniedError, type RoleFacts } from '@sharpichka/sdk/permissions';
 
-const { permissions } = sharpy;
 const policy = permissions.create({
   roles: ['editor', 'member', 'suspended'],
   grants: {

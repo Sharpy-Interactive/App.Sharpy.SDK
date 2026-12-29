@@ -1,13 +1,9 @@
 {
   "name": "@sharpichka/sdk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
-    },
     "./permissions": {
       "types": "./dist/permissions.d.ts",
       "import": "./dist/permissions.js"
@@ -36,12 +32,6 @@
         "import": "./dist/tricks.js"
       }
     },
-    "./node": {
-      "node": {
-        "types": "./dist/node.d.ts",
-        "import": "./dist/node.js"
-      }
-    },
     "./queue": {
       "types": "./dist/queue.d.ts",
       "import": "./dist/queue.js"
@@ -57,6 +47,14 @@
     "./achievements": {
       "types": "./dist/achievements.d.ts",
       "import": "./dist/achievements.js"
+    },
+    "./activity-worker": {
+      "types": "./dist/activity-worker.d.ts",
+      "import": "./dist/activity-worker.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js"
     }
   },
   "files": [

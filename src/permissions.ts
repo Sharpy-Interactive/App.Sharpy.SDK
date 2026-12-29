@@ -157,4 +157,6 @@ export function createPermissions<const Role extends string, const Action extend
 }
 
 /** Pure helpers shared by browser previews and authoritative server adapters. */
-export const permissions = Object.freeze({ create: createPermissions, matchesScope, bindRoles, createGuards: createPermissionGuards, rules: permissionRules });
+const permissions = Object.freeze({ create: createPermissions, matchesScope, bindRoles, createGuards: createPermissionGuards, rules: permissionRules });
+
+export default permissions;

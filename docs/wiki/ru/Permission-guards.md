@@ -5,10 +5,8 @@
 SDK предоставляет универсальные механизмы проверки доступа, а не роли, права, идентификацию или политики платформы. Создайте политику через `permissions.create`, затем привяжите к ней синхронный доверенный резолвер своего хоста. Декораторы работают в режиме TypeScript `experimentalDecorators: true`. Библиотека метаданных и `emitDecoratorMetadata` не требуются.
 
 ```ts
-import { sharpy, PermissionDeniedError } from '@sharpichka/sdk';
-import type { RoleFacts } from '@sharpichka/sdk';
+import permissions, { PermissionDeniedError, type RoleFacts } from '@sharpichka/sdk/permissions';
 
-const { permissions } = sharpy;
 const policy = permissions.create({
   roles: ['editor', 'member', 'suspended'],
   grants: {

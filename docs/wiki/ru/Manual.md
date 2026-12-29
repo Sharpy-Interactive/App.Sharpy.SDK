@@ -1,23 +1,6 @@
-# Руководство разработчика Sharpy SDK
-
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) · [GitHub](https://github.com/Sharpy-Interactive/App.Sharpy.SDK)
-
-## Содержание
-
-1. [Быстрый старт](#1-быстрый-старт)
-2. [Activities SDK](#2-activities-sdk)
-3. [Console SDK](#3-console-sdk)
-4. [Panels SDK](#4-panels-sdk)
-5. [Bot SDK](#5-bot-sdk)
-6. [Tricks SDK](#6-tricks-sdk)
-7. [Безопасность, границы возможностей и модерация](#7-безопасность-границы-возможностей-и-модерация)
-8. [Справочник публичного API](#8-справочник-публичного-api)
-9. [Диагностика и миграция](#9-диагностика-и-миграция)
-10. [Механизмы разрешений, очереди и плеера](#механизмы-разрешений-очереди-и-плеера)
+# Полное руководство разработчика
 
 ## 1. Быстрый старт
-
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#1-getting-started) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Getting-started.md)
 
 ### 1. Выберите интеграцию
 
@@ -35,8 +18,8 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 
 | Шаблон | Точка входа |
 | --- | --- |
-| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` в Node |
-| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` для проверяемых метаданных |
+| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `botSdk` в Node |
+| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `activities` для проверяемых метаданных |
 
 Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона фиксируют точную версию SDK в lockfile. Для манифеста v2 и скоупов достижений установите 0.6.0 явно. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
 
@@ -45,7 +28,7 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.6.0
+npm install --save-exact @sharpichka/sdk@0.7.0
 ```
 
 Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
@@ -68,56 +51,45 @@ npm test
 
 Сборка создаёт ESM-модули и декларации типов в `dist/`. Зависимость нужна только для разработки; у скомпилированного SDK нет runtime-зависимостей. В отдельном локальном проекте можно подключить собранный checkout через `npm install ../App.Sharpy.SDK`.
 
-### 4. Импорт пространства имён
+### 4. Импортируйте нужный модуль
 
-Корневой браузерный импорт:
-
-```ts
-import { sharpy } from '@sharpichka/sdk';
-
-console.log(sharpy.version); // версия протокола
-console.log(sharpy.runtime.getHookNames());
-console.log(sharpy.activities.getManifestPath());
-```
-
-Если нужен один сервис, используйте отдельную точку входа, пригодную для tree-shaking:
+У каждого сервиса есть отдельный default-экспорт ESM. Корневого агрегатора и агрегатора Node больше нет.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/panels';
-const view = sharpy.panels.newStack().addText('Привет');
+import activities from '@sharpichka/sdk/activities';
+import panels from '@sharpichka/sdk/panels';
+import consoleSdk from '@sharpichka/sdk/console';
+
+const view = panels.newStack().addText('Привет');
+console.log(consoleSdk.getHookNames());
+console.log(activities.getManifestPath());
 ```
 
-Другие безопасные для браузера точки: `@sharpichka/sdk/activities` и `@sharpichka/sdk/console`, предоставляющие `sharpy.activities` и `sharpy.runtime`.
-
-Импорт только для Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements и activity-worker. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/node';
-// sharpy.bot.connect(...), sharpy.tricks.connect(...)
+import botSdk from '@sharpichka/sdk/bot';
+import tricksSdk from '@sharpichka/sdk/tricks';
 ```
 
-Для одного Node-сервиса используйте `@sharpichka/sdk/bot` или `@sharpichka/sdk/tricks`. Обычные браузерные сборщики не разрешают эти экспорты. Не помещайте секреты в веб-приложения.
-
-**Реальный хост Console** предоставляет собственный ограниченный объект `sharpy`, а не пространство служебных инструментов SDK. См. [Console](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Console.md).
+Не помещайте секреты в веб-приложения. Встроенная Консоль разрешает конечный список виртуальных default-импортов, а не произвольные пакеты. См. [Console](Console.md).
 
 ### 5. Проверка перед модерацией
 
-`npm test` компилирует библиотеку и проверяет публичные точки входа. Смотрите [примеры](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/tree/main/examples) TypeScript. Выполните свои проверки на синтетических данных до отправки пакета на модерацию. Не используйте личный токен доступа или реальные данные аккаунта в тестовых фикстурах.
+`npm test` компилирует библиотеку и проверяет публичные точки входа. Смотрите [примеры](../../../examples/) TypeScript. Выполните свои проверки на синтетических данных до отправки пакета на модерацию. Не используйте личный токен доступа или реальные данные аккаунта в тестовых фикстурах.
 
 Файл `SOURCE.json` содержит SHA-256 отслеживаемых исходников SDK и совместимую Core-ревизию. Он предназначен для неизменяемой группы импорта хоста, а не выдачи локальному пакету полномочий.
 
 ## 2. Activities SDK
-
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#2-activities-sdk) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Activities.md)
 
 Активности — интерактивные интерфейсы, открываемые хостом активностей сайта. SDK строит и проверяет метаданные. Он не активирует импортированный пакет и не выполняет Git-исходники.
 
 ### Создание и просмотр активности
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/activities';
+import activities from '@sharpichka/sdk/activities';
 
-const activity = sharpy.activities.newActivity('winter-puzzle')
+const activity = activities.newActivity('winter-puzzle')
   .setName({ ru: 'Зима', en: 'Winter', uk: 'Зима', be: 'Зіма' })
   .setDescription({ ru: 'Пазл', en: 'Puzzle', uk: 'Пазл', be: 'Пазл' })
   .setEntrypoint('dist/activity.js')
@@ -133,7 +105,7 @@ const json = JSON.stringify(activity, null, 2);
 
 Для сезонной доступности используйте `setSeasonal(startsAt, endsAt)` с полуоткрытым интервалом UTC: начало включено, конец исключён. `isAvailable(account, now?)` определяет локальную доступность, но не права доступа.
 
-`sharpy.activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
+`activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
 
 ### Манифест v2
 
@@ -141,7 +113,7 @@ const json = JSON.stringify(activity, null, 2);
 | --- | --- |
 | `schemaVersion` | Числовой литерал 2 |
 | `sdkVersion` | Строковый литерал "1" |
-| `id` | ASCII slug в нижнем регистре, начинается с буквы, 1–64 символа; `all` и `sbr` зарезервированы |
+| `id` | ASCII slug в нижнем регистре, начинается с буквы, 1–64 символа; резервирование ID определяется хостом |
 | `name` | Четыре непустые строки ru/en/uk/be, до 100 символов каждая |
 | `description` | Те же четыре локали, до 1000 символов каждая |
 | `entrypoint` | Относительный путь JS/ESM до 240 символов и 8 компонентов, окончание .js/.mjs; без URL, выхода из каталога, escapes и query |
@@ -152,7 +124,7 @@ const json = JSON.stringify(activity, null, 2);
 | `achievements` | Необязательные 1–100 уникальных проверяемых определений; требуется `achievements:definitions:create:activity` |
 | `availability` | `{kind:'permanent'}` или `{kind:'seasonal',startsAt,endsAt}` с реальными каноническими UTC-датами и началом раньше конца |
 
-Разрешены только точные ключи; дополнительных исполняемых настроек нет. Не помещайте секреты в пути, строки или манифест. Управляющие и переопределяющие направление текста символы отклоняются. Поместите [пример манифеста](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/examples/sharpy.activity.json) в корень репозитория как `sharpy.activity.json`.
+Разрешены только точные ключи; дополнительных исполняемых настроек нет. Не помещайте секреты в пути, строки или манифест. Управляющие и переопределяющие направление текста символы отклоняются. Поместите [пример манифеста](../../../examples/sharpy.activity.json) в корень репозитория как `sharpy.activity.json`.
 
 ### Шаблон и жизненный цикл импорта
 
@@ -161,13 +133,68 @@ const json = JSON.stringify(activity, null, 2);
 3. В процессе администратора/импорта Sharpy метаданные и идентичность источника проверяются до рассмотрения активности на модерации.
 4. Черновик или импортированная запись не является публичной активацией. Исполнять импортированный код вправе только хост с принудительной изоляцией и проверенными разрешениями.
 5. Текущий импорт ограничен метаданными и разрешёнными репозиториями организации. Персональный fork — рабочая область разработки, а не автоматически допустимый источник импорта.
-6. Steel Ball Run остаётся доверенной встроенной активностью. Идентификатор, состояние, deep links и права не заменяются сторонним манифестом. Пользовательская активность не может использовать зарезервированный ID.
+6. Приватный каталог хоста управляет именами, зарезервированными ID, состоянием, deep links и допуском. Импортированный манифест сам по себе не заменяет существующую активность и не выдаёт право выполнения.
 
 Разработчики доверенных встроенных модулей могут изучить тип `NativeActivityViewProps`. Он отражает контракт доверенного хоста, а не внешний интерфейс для получения данных аккаунта.
 
-## 3. Console SDK
+#### Декларация сети (0.4.0)
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#3-console-sdk) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Console.md)
+`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` задаёт предлагаемые белые списки на проверку; `clearNetwork()` удаляет декларацию. Если поле отсутствует, доступ запрещён по умолчанию; необязательное поле отсутствует и в JSON v2. `getNetwork()` возвращает защитную копию (пустые списки при отсутствии). Как у панелей: точные канонические HTTPS URL без учётных данных и фрагментов, уникальные адреса, максимум 20 на категорию, для HTTP только GET/POST. Декларация не выдаёт доступа к сети; импортируемые активности остаются метаданными до отдельного допуска хостом. Изоляция, CSP, проверка адресов и авторизация брокера обязательны.
+
+#### SDK размещённого Worker v1 (0.5.0)
+
+Проверенный инвентарь пакета `sharpy.activity.package.json` может объявлять `runtime: activityWorker.runtime` (точно `{kind:'hosted-worker-v1'}`). Манифест v2 не объявляет runtime: он объявляет запрошенные скоупы запуска и достижений. Допуск исполняемого неизменяемого артефакта определяет хост; SDK не выдаёт разрешения. Соберите один классический worker-скрипт без runtime-импортов, DOM, сети, данных аккаунта и прав на выдачу достижений.
+
+```ts
+import activityWorker, { type ActivityWorkerTransport } from '@sharpichka/sdk/activity-worker';
+
+const port: ActivityWorkerTransport = { postMessage: message => self.postMessage(message), onmessage: null };
+self.addEventListener('message', event => port.onmessage?.(event));
+const worker = activityWorker;
+worker.createApp(port, {
+  onInit(context, app) {
+    app.render(worker.view().addHeading(context.view).addButton('start', 'Начать'));
+  },
+  onPress(id, app) {
+    if (id === 'start') app.render(worker.view().addText('Начато'));
+  },
+});
+```
+
+- Хост → Worker: `{kind:'init',context:{activityId,view}}` (один раз) и `{kind:'event',id,action:'press'}`.
+- Worker → хост: только `{kind:'render',view}`. Узлы: обычный текст, заголовок, колонка, строка, кнопка с необязательным disabled. Общие ограниченные правила представления панелей, без медиа, запросов и scope. Просроченные/отключённые или параллельные нажатия игнорируются; некорректная или повторная инициализация закрывает приложение. Вложение: `addNode(worker.view('row'))`.
+- `getContext()` даёт неизменяемую пару activityId/view, без личности пользователя. `close()` отсоединяет локальный транспорт; хост завершает Worker. Белые списки сети в метаданных не активируют сеть в этой версии.
+- `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` — валидаторы. Хост самостоятельно обеспечивает изоляцию, лимиты, модерацию, неизменяемый digest, lease и авторизацию. `isActivityAvailable(manifest, account, now?)` проверяет только общие условия по UTC. Зарезервированные имена и политика видимости относятся к приватному каталогу хоста.
+
+#### Модель скоупов (манифест v2)
+
+```ts
+import activities from '@sharpichka/sdk/activities';
+
+const activity = activities.newActivity('scoreboard')
+  .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
+  .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
+  .setEntrypoint('dist/activity.js')
+  .setScopes(['activity:launch:guest', 'activity:launch:account',
+    'achievements:definitions:read:activity', 'achievements:progress:read:self',
+    'achievements:progress:write:self'])
+  .setScopeJustifications({
+    'achievements:progress:write:self':'Учёт завершённых раундов, проверенных сервером.',
+  }).build();
+console.log(activity.getEffectiveScopes('guest')); // гостевой запуск и чтение определений
+```
+
+Объявите один или оба независимых режима запуска. Гостю доступны публичные определения достижений внутри активности, но не личность пользователя или прогресс. Для остальных прав требуется запуск с аккаунтом; при гостевом запуске даже в двойном режиме все такие скоупы отфильтровываются. Авторизованный зритель может явно выбрать гостевой запуск, если хост предлагает такой вариант. SDK определяет только верхнюю границу, заявленную разработчиком; хост отдельно проверяет выбранный режим и сессию, неизменяемый проверенный манифест, согласие и актуальные права. Ключи карты пояснений точно соответствуют чувствительным скоупам; обычный непустой текст (1–500 символов), без внешних пробелов, управляющих и bidi-символов. При отсутствии чувствительных прав карта отсутствует. Полный каталог в [руководстве по достижениям](Achievements.md).
+
+Поле `requiresAccount` манифеста v1 больше не принимается методом `openManifest` и новым билдером. `readReviewedLegacyManifest(input)` читает метаданные v1 только для хоста, предварительно проверившего уже модерированную неизменяемую запись. Оно возвращает прежнюю форму, не выдаёт скоупы и не позволяет импортировать новую версию в обход проверки. Новая версия должна использовать v2 и пройти модерацию. У размещённого Worker нет доступа к личности, команд записи достижений или произвольного брокера.
+
+#### Декларативные метаданные достижений
+
+Проверяемый манифест активности может содержать `achievements` (1–100 уникальных стабильных ID). Метаданные можно создать через `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Завершить подтверждённый забег.').counter(1).icon('assets/first-run.webp').build()])`. Объявите `achievements:definitions:create:activity` с пояснением. Название ≤120 / описание ≤1000, обычные строки без внешних пробелов или локализованные объекты с обязательным английским. Цель счётчика — безопасное положительное целое, порога — конечное положительное число. Иконка необязательна, только относительный путь к PNG/JPG/JPEG/WEBP (≤240 символов и ≤8 компонентов); хост проверяет точный проверяемый инвентарь и тип содержимого. Если формат пакета не допускает инертных ресурсов, не указывайте иконку: используется стандартная. Внешние URL, SVG, выход из каталога, исполняемые ресурсы запрещены.
+
+Хост связывает определение со стабильным ID активности и достижения; при новой версии репозитория проверяет сохранение типа и цели прогресса. Только проверенная новая версия может изменить название, описание или иконку для старых обладателей. Обновление метаданных или повторное добавление ID не сбрасывает прогресс/награды. Методов редактирования, архивации или удаления в SDK нет.
+
+## 3. Console SDK
 
 Console — среда низкокодовых сценариев Sharpy. SDK предоставляет типы существующих контекстных возможностей и абстракцию локального тестирования. Он не выдаёт удалённый доступ и не выполняет исходники на сервере.
 
@@ -176,9 +203,9 @@ Console — среда низкокодовых сценариев Sharpy. SDK �
 Для инструментов редактора и локальных тестов импортируйте сервис runtime:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/console';
+import consoleSdk from '@sharpichka/sdk/console';
 
-const testable = sharpy.runtime.newScript(ctx => {
+const testable = consoleSdk.newScript(ctx => {
   if (ctx.event?.name === 'onTrackStart' && ctx.track) ctx.bot?.log(ctx.track.title);
 });
 testable.run({ params: {} }); // автономно, без сети и авторизации пользователя
@@ -186,11 +213,15 @@ testable.run({ params: {} }); // автономно, без сети и авто
 
 `ConsoleScript<R>` возвращает ровно результат переданной функции. Используйте заглушки объектов возможностей. Для развёрнутых сценариев единственным исполнительным механизмом остаются AST-интерпретатор хоста и его проверенный контекст.
 
-Рабочее пространство имён внедряет совместимый хост. Не импортируйте служебные инструменты SDK внутрь такого сценария. Значения и методы доступны только в нижнем регистре через `sharpy`:
+Совместимый хост разрешает конечный набор статических default-импортов виртуальных модулей. Сценарий не загружает npm-пакеты и не получает глобального объекта SDK:
 
 ```js
-if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
-  sharpy.bot.log(sharpy.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+if (runtime.event?.name === 'onTrackStart' && track) {
+  bot.log(track.title);
 }
 ```
 
@@ -198,7 +229,7 @@ if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
 
 ### 2. Каталог хуков
 
-Метод `sharpy.runtime.getHookNames()` **служебного SDK** возвращает существующие имена:
+Метод `consoleSdk.getHookNames()` **служебного SDK** возвращает существующие имена:
 
 | Хук | Поля полезных данных |
 | --- | --- |
@@ -216,8 +247,12 @@ if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
 Совместимый хост реализует отдельное пространство слушателей для каждого хука. Регистрируйте обработчик только подходящего текущего события на этапе начальной инициализации:
 
 ```js
-sharpy.runtime.onTrackStart.addListener(event => {
-  sharpy.bot.log(event.data.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+runtime.onTrackStart.addListener(event => {
+  bot.log(event.data.track.title);
 });
 ```
 
@@ -225,18 +260,18 @@ sharpy.runtime.onTrackStart.addListener(event => {
 
 ### 4. Карта ограниченных возможностей
 
-`sharpy.runtime.getSandboxDeclarations()` генерирует типы редактора и единственный типизированный ambient-объект `sharpy`. `getSandboxBindings()` возвращает независимую копию точных путей от исходной возможности к свойству доверенного хоста (26 существующих обёрток, а не изменяемые разрешения). Слушатели хост строит отдельно.
+`consoleSdk.getSandboxDeclarations()` генерирует типы редактора и ambient-декларации разрешённых виртуальных модулей. `getSandboxModules()` возвращает точные спецификаторы и пути обёрток хоста. `getSandboxBindings()` возвращает независимую копию точных путей от исходной возможности к свойству доверенного хоста (26 существующих обёрток, а не изменяемые разрешения). Слушатели хост строит отдельно.
 
 | Назначение | Обёртки, предоставляемые хостом |
 | --- | --- |
-| Воспроизведение | sharpy.track, sharpy.queue, sharpy.player, sharpy.blacklist, sharpy.sounds |
-| Взаимодействия | sharpy.user, sharpy.reward, sharpy.bot, sharpy.chat, sharpy.suggestions |
-| Состояние | sharpy.points, sharpy.storage.local, sharpy.cooldown, sharpy.votes |
-| Вспомогательные | sharpy.command, sharpy.schedule, sharpy.utils, sharpy.ui, sharpy.perms |
-| Runtime | sharpy.runtime.event, message, params, settings, sleep, t |
-| Сеть | sharpy.http (существующая ограниченная обёртка хоста) |
+| Воспроизведение | track, queue, player, blacklist, sounds |
+| Взаимодействия | user, reward, bot, chat, suggestions |
+| Состояние | points, storage.local, cooldown, votes |
+| Вспомогательные | command, schedule, utils, ui, perms |
+| Runtime | runtime.event, message, params, settings, sleep, t |
+| Сеть | http (существующая ограниченная обёртка хоста) |
 
-Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `sharpy.storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
+Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
 
 ### 5. Лимиты и ошибки
 
@@ -244,20 +279,18 @@ sharpy.runtime.onTrackStart.addListener(event => {
 
 ## 4. Panels SDK
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#4-panels-sdk) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Panels.md)
-
 Пакеты Worker-панелей запускаются только в проверенной системе изоляции хоста. Соберите Worker в один classic JavaScript файл. Укажите точные разрешения, сетевой allowlist, хэш исходника и проверенные высоты в метаданных панели. SDK — клиент внутри Worker, а не сама песочница.
 
 ### Подключение и рендер
 
 ```ts
-import { sharpy, type PanelTransport } from '@sharpichka/sdk/panels';
+import panels, { type PanelTransport } from '@sharpichka/sdk/panels';
 
-const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
+const panel = panels.connect(self as unknown as PanelTransport, {
   permissions: ['profile:public:read', 'playlists:public:count:read'],
   network: { images: [], media: [], http: [] },
   onInit(context, app) {
-    app.render(sharpy.panels.newStack()
+    app.render(panels.newStack()
       .addHeading(context.profile?.login ?? 'Гость')
       .addButton('count', 'Посчитать плейлисты'));
   },
@@ -265,21 +298,21 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
     if (id !== 'count') return;
     try {
       const result = await app.getData('playlists:public:count:read');
-      app.render(sharpy.panels.newStack().addText(String(result.count)));
+      app.render(panels.newStack().addText(String(result.count)));
     } catch {
-      app.render(sharpy.panels.newStack().addText('Недоступно'));
+      app.render(panels.newStack().addText('Недоступно'));
     }
   },
 });
 ```
 
-Смотрите [полный пример Worker](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/examples/panel-worker.ts). `PanelViewBuilder` строится через методы сервиса `newStack()` и `newRow()`, затем цепочку `addHeading(text)`, `addText(text)`, `addButton(id,label,disabled?)`, `addImage(url,alt)`, `addMedia(url,label)` и `addNode(nested)`. `build()` возвращает копию в существующем протоколе. Используйте уникальные ID кнопок и доступные подписи.
+Смотрите [полный пример Worker](../../../examples/panel-worker.ts). `PanelViewBuilder` строится через методы сервиса `newStack()` и `newRow()`, затем цепочку `addHeading(text)`, `addText(text)`, `addButton(id,label,disabled?)`, `addImage(url,alt)`, `addMedia(url,label)` и `addNode(nested)`. `build()` возвращает копию в существующем протоколе. Используйте уникальные ID кнопок и доступные подписи.
 
 Дерево содержит максимум 64 узла, глубину 6, 16 дочерних элементов на группу, суммарно до 8000 текстовых символов, до 1000 символов в тексте и заголовках, до 128 в кнопках и подписях, до 256 в alt изображения. Дополнительные ограничения сериализации и размера хоста могут быть строже. Произвольные HTML, сырые ссылки, узлы скриптов и пользовательские компоненты не входят в протокол.
 
 ### Контекст и разрешения
 
-`app.getContext()` содержит проверенный `layoutMode` ('list' или 'grid') и только разрешённые хостом поля. Отсутствующие поля не передаются. `hasDeclaredScope()` проверяет декларацию разработчика, а не текущее серверное разрешение. `sharpy.panels.getScopes()` и `getSensitiveScopes()` помогают локальному инструменту манифеста.
+`app.getContext()` содержит проверенный `layoutMode` ('list' или 'grid') и только разрешённые хостом поля. Отсутствующие поля не передаются. `hasDeclaredScope()` проверяет декларацию разработчика, а не текущее серверное разрешение. `panels.getScopes()` и `getSensitiveScopes()` помогают локальному инструменту манифеста.
 
 | Scope | Данные |
 | --- | --- |
@@ -303,7 +336,9 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
 Перед модерацией проверьте часть манифеста, описывающую разрешения, не выдавая прав:
 
 ```ts
-const checked = sharpy.panels.validateCapabilities({
+import panels from '@sharpichka/sdk/panels';
+
+const checked = panels.validateCapabilities({
   permissions: ['profile:public:read'],
   runtime: {
     network: { images: [], media: [], http: [] },
@@ -331,11 +366,13 @@ const checked = sharpy.panels.validateCapabilities({
 - Запоздалые и повторные ответы игнорируются. `close()` отключает callback и отклоняет ожидающие запросы.
 - Хост отвечает за отзыв сессии, видимость, продление lease, проверку пакета и завершение Worker. SDK close не является авторитетным отзывом доступа или хостовой операцией безопасности.
 
+#### Чтение публичных достижений (0.6.0)
+
+`await app.getData('achievements:definitions:read:all', {cursor})` запрашивает страницу публичных видимых опубликованных определений достижений платформы: `{items:[{id,title,description}],nextCursor:string|null}` (для первой страницы параметры отсутствуют; максимум 50 элементов). `await app.getData('achievements:progress:read:profile')` возвращает `{items:[{id,unlockedAt}]}` только публичных выбранных для профиля заработанных достижений, а не всего скрытого инвентаря пользователя. Это два отдельных проверяемых скоупа панелей; в манифесте активности они недопустимы. ID пользователя, скрытые достижения, медиа-URL, частный прогресс и операции записи отсутствуют.
+
 ## 5. Bot SDK
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#5-bot-sdk) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Bot.md)
-
-Сервис `sharpy.bot` — Node-клиент существующего внешнего коннектора маркетплейса ботов. Он не отправляет сообщения Twitch, не выдаёт себя за пользователя, не создаёт секреты, не обращается к внутреннему Sniffer API и не администрирует каналы. Собственная интеграция бота отвечает за разрешённое подключение к платформе.
+Сервис `botSdk` — Node-клиент существующего внешнего коннектора маркетплейса ботов. Он не отправляет сообщения Twitch, не выдаёт себя за пользователя, не создаёт секреты, не обращается к внутреннему Sniffer API и не администрирует каналы. Собственная интеграция бота отвечает за разрешённое подключение к платформе.
 
 ### Настройка
 
@@ -345,9 +382,9 @@ const checked = sharpy.panels.validateCapabilities({
 4. Опрашивайте активные назначения с возвращённым сервером интервалом. Подключайте только одобренные каналы через свой авторизованный API платформы.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/bot';
+import botSdk from '@sharpichka/sdk/bot';
 
-const bot = sharpy.bot.connect({
+const bot = botSdk.connect({
   botId: process.env.SHARPY_BOT_ID ?? '',
   credential: process.env.SHARPY_BOT_CREDENTIAL ?? '',
 });
@@ -378,8 +415,6 @@ await bot.updatePresence(joinedChannels.filter(name => allowed.has(name)));
 
 ## 6. Tricks SDK
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#6-tricks-sdk) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Tricks.md)
-
 Node-реализация существующего локального диагностического протокола Universal Game SDK v1. Она не устанавливает игровые плагины и не активирует настоящие игровые или аппаратные эффекты.
 
 ### Сопряжение и использование
@@ -390,9 +425,9 @@ Node-реализация существующего локального диа
 4. Передайте конфигурацию SDK внутри локального Node-адаптера игры. Адаптер должен определять события через собственный разрешённый API.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/tricks';
+import tricksSdk from '@sharpichka/sdk/tricks';
 
-const tricks = sharpy.tricks.connect(configFromDesktop);
+const tricks = tricksSdk.connect(configFromDesktop);
 // Когда авторизованный игровой клиент сообщает о начале:
 const written = await tricks.reportStarted();
 ```
@@ -412,8 +447,6 @@ const written = await tricks.reportStarted();
 
 ## 7. Безопасность, границы возможностей и модерация
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#7-security-capability-boundaries-and-review) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Security.md)
-
 ### Модель безопасности
 
 SDK не является границей безопасности. Его проверки — локальная валидация. Проверенный хост Sharpy, серверная авторизация, изолированные Worker, подписанные или неизменяемые версии пакетов (где применимо), согласие и модерация независимо обеспечивают доступ.
@@ -425,6 +458,7 @@ SDK не является границей безопасности. Его пр
 | Panels | Один init, DTO-валидация, конечные scope/network запросы | Изоляция Worker, проверка разрешений, lease сессии/пакета, отзыв и брокер |
 | Bot | Отдельный серверный секрет, фиксированные маршруты | Авторизация конкретного бота, активные назначения, ограничения частоты |
 | Tricks | Фиксированный локальный приёмник, конечные диагностические события | Сопряжение, локальное согласие, временное разрешение, проверка sequence и срока |
+| Permissions / Queue / Player | Чистые проверки и типизированная передача вызовов | Проверенная идентичность, авторизация, хранение и жизненный цикл |
 
 ### Модерация пакета активности
 
@@ -438,7 +472,7 @@ SDK не является границей безопасности. Его пр
 
 ### Console
 
-Используйте только обёртки хоста через `sharpy`. Не обращайтесь к привилегированным методам напрямую и не пытайтесь покинуть интерпретатор. `getSandboxBindings()` служебного runtime описывает конечную карту для разработчика хоста, а не способ внедрить новые сервисы. Локальный helper не устанавливает серверную идентичность. Роли предпросмотра и реального выполнения должны оставаться разделёнными.
+Используйте только обёртки хоста через разрешённые виртуальные модули. Не обращайтесь к привилегированным методам напрямую и не пытайтесь покинуть интерпретатор. `getSandboxBindings()` служебного runtime описывает конечную карту для разработчика хоста, а не способ внедрить новые сервисы. Локальный helper не устанавливает серверную идентичность. Роли предпросмотра и реального выполнения должны оставаться разделёнными.
 
 ### Боты и игровые адаптеры
 
@@ -450,19 +484,13 @@ SDK не является границей безопасности. Его пр
 
 ## 8. Справочник публичного API
 
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#8-public-api-reference) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Reference.md)
-
-Все публичные точки входа используют пространства имён `sharpy` в нижнем регистре. Старые глобальные пространства имён не поддерживаются; три модуля хоста дополнительно экспортируют именованные фабрики и типы. Типы и внутренние функции анализа не являются альтернативными способами исполнения.
-
-### Браузерный корень
-
-`sharpy` (замороженный объект): `version` (строка протокола), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`, `permissions`, `queue`, `player`. Независимые безопасные для браузера импорты предоставляют те же сервисы внутри собственного lowercase-объекта `sharpy`. Bot и Tricks имеют отдельные Node-специфичные точки входа или агрегат `@sharpichka/sdk/node`.
+Независимые подпути экспортируют default-сервис и необходимые именованные типы и примитивы. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
 
 ### Activities
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.activities | getManifestPath() | string |
+| activities | getManifestPath() | string |
 | | openManifest(input: unknown) | Activity |
 | | tryOpenManifest(input: unknown) | Activity или null |
 | | newActivity(id: string) | ActivityBuilder |
@@ -480,13 +508,13 @@ SDK не является границей безопасности. Его пр
 | | isAvailable(account, now?) | boolean |
 | | toJSON() | копия ActivityManifest |
 
-`ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale` и `LocalizedText` — типы исходников. Ограничения манифеста и канонической доступности: [Activities](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Activities.md).
+`ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale` и `LocalizedText` — типы исходников. Ограничения манифеста и канонической доступности: [Activities](Activities.md).
 
 ### Инструменты Console
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.runtime | getHookNames() | readonly LowCodeHookName[] |
+| runtime | getHookNames() | readonly LowCodeHookName[] |
 | | getSandboxBindings() | readonly ConsoleSandboxBinding[] |
 | | getSandboxDeclarations() | string (декларации редактора) |
 | | newScript(callback) | ConsoleScript<R> |
@@ -494,13 +522,13 @@ SDK не является границей безопасности. Его пр
 
 Вызов callback — локальный инструмент, а не удалённое исполнение. `ConsoleContext`, `LowCodeEvent`, `LowCodeHookName`, `LowCodeEventPayloads`, `LowCodeEventTrack` и доменные интерфейсы типизированы из существующих возможностей. Часть полей необязательна, потому что конкретный триггер может их не предоставлять.
 
-Рабочее пространство `sharpy` сценария и слушатели одного запуска отделены от служебного SDK. См. [карту runtime Console](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Console.md#4-карта-ограниченных-возможностей) для точных путей и типизированной семантики событий.
+Рабочее пространство `sharpy` сценария и слушатели одного запуска отделены от служебного SDK. См. [карту runtime Console](Console.md#4-карта-ограниченных-возможностей) для точных путей и типизированной семантики событий.
 
 ### Panels
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.panels | connect(transport, options) | PanelApp |
+| panels | connect(transport, options) | PanelApp |
 | | newStack(), newRow() | PanelViewBuilder |
 | | getScopes(), getSensitiveScopes() | readonly массивы scope |
 | | validateCapabilities(input) | PanelCapabilityManifest или null (только метаданные) |
@@ -514,13 +542,13 @@ SDK не является границей безопасности. Его пр
 | | requestHttp(url, method?, body?) | Promise<{mime,text}> |
 | | close() | void |
 
-`PanelOptions` объединяет заявленные разрешения, сеть, callbacks init/error/press. Объект приложения передаётся обоим callbacks init и press. `PanelTransport` — явная пара `postMessage/onmessage` Worker. Полный каталог скоупов: [Panels](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Panels.md).
+`PanelOptions` объединяет заявленные разрешения, сеть, callbacks init/error/press. Объект приложения передаётся обоим callbacks init и press. `PanelTransport` — явная пара `postMessage/onmessage` Worker. Полный каталог скоупов: [Panels](Panels.md).
 
 ### Bot (только Node)
 
 | Объект/метод | Результат |
 | --- | --- |
-| sharpy.bot.connect(BotOptions) | BotClient (ID бота и отдельный секрет) |
+| botSdk.connect(BotOptions) | BotClient (ID бота и отдельный секрет) |
 | BotClient.getId() | string |
 | getEventKinds() | readonly BotEventKind[] |
 | getAssignments() | Promise<BotAssignments> |
@@ -533,24 +561,96 @@ SDK не является границей безопасности. Его пр
 
 | Объект/метод | Результат |
 | --- | --- |
-| sharpy.tricks.connect(config, options?) | TricksClient, привязанный к временному локальному конфигу |
+| tricksSdk.connect(config, options?) | TricksClient, привязанный к временному локальному конфигу |
 | TricksClient.getSupportedEvents() | readonly GameEvent[] |
 | reportStarted(), reportEnded(), reportAchievement() | Promise<boolean> |
 | reportEvent(GameEvent) | Promise<boolean> |
 | close() | void |
 
-Типы конфигурации и событий описаны в [Tricks](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Tricks.md). Boolean означает только принятие локального диагностического события HTTP 204.
+Типы конфигурации и событий описаны в [Tricks](Tricks.md). Boolean означает только принятие локального диагностического события HTTP 204.
+
+### Механизмы разрешений, очереди и плеера
+
+Новые модули пакета 0.2.0. Это независимые механизмы, а не удалённые API. Импорт пакета не подключает канал и не выдаёт разрешения платформы.
+
+#### Политика разрешений
+
+```ts
+import permissions from '@sharpichka/sdk/permissions';
+
+const evidence = { author: true, suspended: false }; // доверенный снимок сервера
+const sameResource = permissions.matchesScope(
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+);
+const policy = permissions.create({
+  roles: ['team.author', 'team.suspended'],
+  grants: { publish: ['team.author'] },
+});
+const roles = sameResource
+  ? permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  : {};
+const result = policy.explain('publish', roles, { not: 'team.suspended' });
+// { allowed: true, reason: 'granted' }
+```
+
+| API | Назначение |
+| --- | --- |
+| `permissions.create({ roles, grants }, disabled?)` | Типизированные действия и каталог ролей; строка action или action:role через запятую только отключает права |
+| `permissions.matchesScope(expected, evidence)` | Сверяет все непустые ожидаемые измерения идентичности с собственными полями доказательства |
+| `permissions.bindRoles(group, names, evidence)` | Связывает только явные собственные true-флаги с полными именами ролей |
+| `policy.hasRole(role, facts)` | Проверяет известную роль |
+| `policy.can(action, facts, rule?)` | Булево решение |
+| `policy.explain(action, facts, rule?)` | Стабильный код: granted, unknown_action, disabled, missing_grant, condition_failed |
+| `policy.list()` | Новый снимок активных грантов |
+
+Правило — имя роли или непустой объект `{all: [...]}`, `{any: [...]}` либо `{not: rule}`. Неизвестные/некорректные выражения, в том числе под отрицанием, отклоняются. Вычисление ограничено. Дополнительное правило лишь сужает существующее право, но не выдаёт новое. Для отрицания используйте полное проверенное доказательство: отсутствующий флаг считается отсутствующей ролью. Каталоги ролей платформы и серверная авторизация намеренно не входят в пакет.
+
+#### Очередь и плеер: типизированные адаптеры хоста
+
+```ts
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
+
+function bindHost<Track, Requester, Order, Owner>(
+  resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
+  resolvePlayer: () => PlayerBackend,
+) {
+  const queue = queueSdk.create(resolveQueue);
+  const player = playerSdk.create(resolvePlayer);
+  return { queue, player };
+}
+```
+
+Адаптер выбирается лениво на каждом вызове, чтобы хост мог поддерживать собственный авторизованный контекст.
+
+| Метод очереди | Действие |
+| --- | --- |
+| `addTrack(query, options?)` | Хост определяет источник, сохраняет заказчика, заказ, владельца/контекст, отмену и документированные опции; обход проверки дубликатов/прав не принимается |
+| `addExistingTrack(track, options?)` | Хост добавляет уже найденный трек с заказом и предпочтением проверки дубликатов; окончательное решение остаётся у хоста |
+| `playTrack(id)`, `deleteTrack(id)`, `removeTrack(id)` | Работа с конкретным экземпляром трека в очереди |
+| `skipRewardTrack()`, `skipTrack({learn}?)` | Запрос пропуска |
+| `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Очистка и политика дубликатов хоста |
+| `shuffle()`, `playNow(track)` | Запрос операции хоста |
+
+`queueSdk.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
+
+| Метод плеера | Действие |
+| --- | --- |
+| `play()`, `pause()`, `toggle()` | Воспроизведение через текущий авторизованный адаптер |
+| `deleteFromHistory(id?)`, `clearHistory()` | Операции истории хоста |
+| `hasPreviousTrack()`, `previous({force}?)` | Проверка и запрос навигации назад |
+
+Импортируйте default-сервисы из `@sharpichka/sdk/permissions`, `@sharpichka/sdk/queue` и `@sharpichka/sdk/player`. Встроенная Консоль использует отдельный ограниченный runtime. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр не является авторизацией.
 
 ## 9. Диагностика и миграция
-
-[English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#9-troubleshooting-and-migration) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Troubleshooting.md)
 
 | Симптом/ошибка | Что проверить |
 | --- | --- |
 | Не разрешается пакет/подпуть | Установите точную npm-версию; используйте NodeNext/package exports. Только установка из исходников или Git требует сборки либо проверенного prepare-скрипта. Bot/Tricks/Node намеренно не браузерные модули. |
-| invalid_activity_manifest | Четыре локали, точная схема v1, вид overview, путь entrypoint, реальные UTC-даты и допустимые ID; без исполняемых дополнительных полей. |
+| invalid_activity_manifest | Четыре локали, точная схема v2, вид overview, путь entrypoint, реальные UTC-даты и допустимые ID; без исполняемых дополнительных полей. |
 | Активность доступна локально, но недоступна на сайте | Статус и модерация хоста, аккаунт, сезон, точная одобренная версия и runtime-возможность. Импортированный черновик не исполняется. |
-| Пространство Console недоступно | Убедитесь, что реальный хост поддерживает scoped lowercase sharpy; установка SDK не меняет хост. |
+| Модуль Console недоступен | Убедитесь, что реальный хост поддерживает виртуальные default-импорты. Установка npm SDK не обновляет хост. |
 | Слушатель отклонён или не вызывается | Регистрация в подходящем текущем хуке при верхнеуровневой инициализации; без постоянных слушателей, до 32 уникальных обработчиков; хост проверяет бюджет и права. |
 | panel_transport_in_use | Передавайте только фактический свободный Worker transport песочницы; не используйте Window и не перезаписывайте существующий listener. |
 | invalid_panel_init / invalid_panel_context | Нет протокола хоста, повтор или несовместимость; не генерируйте ложный init в production. |
@@ -573,15 +673,15 @@ SDK не является границей безопасности. Его пр
 
 ### Миграция
 
-Старые прототипы функциональных фабрик, пространство с заглавной буквы и неограниченные глобальные значения Console больше не относятся к публичному API. Wire-контракты хоста не изменились: схема и версия Activities остаются 1, пакеты Panel Worker, обёртки домена Console, маршруты Bot и конверты локальных событий Tricks совместимы.
+SDK 0.7 удаляет агрегаты, именованные алиасы сервисов и глобальные значения Console. Схема Activity остаётся v2, версия протокола 1 и существующие wire-сообщения сохранены.
 
 Для нового кода:
 
-1. Импортируйте lowercase `sharpy` из корня, безопасной браузерной точки входа или Node-only подпути.
+1. Импортируйте default-сервис из отдельного подпути: `import activities from "@sharpichka/sdk/activities"`.
 2. Стройте данные Activity или представления Panel методами объекта и сериализуйте результат при необходимости.
 3. Управляйте явным жизненным циклом панели или игры через `close()`.
 4. Получайте данные асинхронно через те же ограниченные методы; не заменяйте своим транспортом/RPC.
-5. Обновите рабочие сценарии Console на scoped lowercase свойства: `sharpy.queue.clear()`, `sharpy.storage.local.get(key)`, `sharpy.runtime.event`. Старого `Sharpy.console` и голых глобальных имён нет. Не внедряйте служебное пространство SDK в рабочий сценарий.
+5. Console использует статический импорт: `import queue from "@sharpichka/sdk/queue"`. Корневой импорт, глобальный `sharpy` и произвольные модули больше не поддерживаются.
 
 ### Проверочный список
 
@@ -593,26 +693,26 @@ SDK не является границей безопасности. Его пр
 - Браузерная сборка не содержит Node-only код или обработку credentials.
 - Реальные тесты хоста и провайдера требуют авторизованного окружения и остаются отдельными от SDK-моков.
 
-## Механизмы разрешений, очереди и плеера
+## 10. Механизмы разрешений, очереди и плеера
 
 Новые модули пакета 0.2.0. Это независимые механизмы, а не удалённые API. Импорт пакета не подключает канал и не выдаёт разрешения платформы.
 
-### Политика разрешений
+#### Политика разрешений
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
+import permissions from '@sharpichka/sdk/permissions';
 
 const evidence = { author: true, suspended: false }; // доверенный снимок сервера
-const sameResource = sharpy.permissions.matchesScope(
+const sameResource = permissions.matchesScope(
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
 );
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['team.author', 'team.suspended'],
   grants: { publish: ['team.author'] },
 });
 const roles = sameResource
-  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  ? permissions.bindRoles('team', ['author', 'suspended'], evidence)
   : {};
 const result = policy.explain('publish', roles, { not: 'team.suspended' });
 // { allowed: true, reason: 'granted' }
@@ -630,18 +730,18 @@ const result = policy.explain('publish', roles, { not: 'team.suspended' });
 
 Правило — имя роли или непустой объект `{all: [...]}`, `{any: [...]}` либо `{not: rule}`. Неизвестные/некорректные выражения, в том числе под отрицанием, отклоняются. Вычисление ограничено. Дополнительное правило лишь сужает существующее право, но не выдаёт новое. Для отрицания используйте полное проверенное доказательство: отсутствующий флаг считается отсутствующей ролью. Каталоги ролей платформы и серверная авторизация намеренно не входят в пакет.
 
-### Очередь и плеер: типизированные адаптеры хоста
+#### Очередь и плеер: типизированные адаптеры хоста
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
 
 function bindHost<Track, Requester, Order, Owner>(
   resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
   resolvePlayer: () => PlayerBackend,
 ) {
-  const queue = sharpy.queue.create(resolveQueue);
-  const player = sharpy.player.create(resolvePlayer);
+  const queue = queueSdk.create(resolveQueue);
+  const player = playerSdk.create(resolvePlayer);
   return { queue, player };
 }
 ```
@@ -657,7 +757,7 @@ function bindHost<Track, Requester, Order, Owner>(
 | `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Очистка и политика дубликатов хоста |
 | `shuffle()`, `playNow(track)` | Запрос операции хоста |
 
-`sharpy.queue.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
+`queueSdk.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
 
 | Метод плеера | Действие |
 | --- | --- |
@@ -665,4 +765,162 @@ function bindHost<Track, Requester, Order, Owner>(
 | `deleteFromHistory(id?)`, `clearHistory()` | Операции истории хоста |
 | `hasPreviousTrack()`, `previous({force}?)` | Проверка и запрос навигации назад |
 
-Подпути предоставляют именованные экспорты `permissions`, `queue` и `player`; корневой браузерный импорт и агрегат Node включают их в `sharpy`. Встроенная Консоль использует отдельный ограниченный runtime, а не эти фабрики хоста. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр UI не является авторизацией.
+Импортируйте default-сервисы из `@sharpichka/sdk/permissions`, `@sharpichka/sdk/queue` и `@sharpichka/sdk/player`. Встроенная Консоль использует отдельный ограниченный runtime. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр не является авторизацией.
+
+Описание API декораторов 0.3.0: [Декораторы разрешений](Permission-guards.md).
+
+## 11. Механизмы состояния runtime (0.3.0)
+
+Импортируйте default-сервис из `@sharpichka/sdk/state`. SDK содержит ограниченные алгоритмы в памяти; хост задаёт лимиты, подтверждённый контекст, часы, таймеры, долговечное хранение и авторизацию. Импорт не обращается к сети и не выдаёт права.
+
+```ts
+import state from '@sharpichka/sdk/state';
+
+const cooldown = state.createCooldownStore({
+  maxEntries: 100, maxSeconds: 60, overflow: 'deny',
+  clock: () => Date.now(),
+});
+cooldown.check('channel-a', 'demo', 10, 'user-42'); // true; до истечения следующие вызовы false
+```
+
+| Фабрика | Настройки и операции |
+| --- | --- |
+| `createCooldownStore` | maxEntries, maxSeconds, overflow, необязательные clock и normalizeSubject; check(scope,key,seconds,subject?), remaining, reset, size |
+| `createVoteStore` | минимальный/максимальный/стандартный TTL, maxPolls, лимиты участников, clock/нормализация/ошибка переполнения; cast, count, reset |
+| `createRateLimiter` | maxEvents, windowMs, maxScopes, clock; tryAcquire(scope) |
+| `createScheduler` | явный TimerHost, парсер длительности, границы периодов, maxJobsPerScope, обработка ошибок; every, after, cancel, cancelAll, list |
+| `createDeadlineScheduler` | enabled, парсер, границы периодов, maxJobs/maxTicks, часы/ошибки; add, start, take, complete, nextDelay, cancel, cancelAll, list |
+
+Планировщик таймеров инвалидирует отменённые callback и отклоняет бесконечные интервалы. Книга сроков не хранит callback и не запускает таймер: хост управляет исполнением и подтверждает только одно ожидающее событие. Хост обязан проверять область ресурса и полномочия. Хранилища существуют в экземпляре и не сохраняются при перезапуске. Продуктовые квоты и коды ошибок задаёт закрытая интеграция.
+
+## 12. Декораторы разрешений (0.3.0)
+
+[← Механизмы хоста](Host-bindings.md) · [English](../en/Permission-guards.md)
+
+SDK предоставляет универсальные механизмы проверки доступа, а не роли, права, идентификацию или политики платформы. Создайте политику через `permissions.create`, затем привяжите к ней синхронный доверенный резолвер своего хоста. Декораторы работают в режиме TypeScript `experimentalDecorators: true`. Библиотека метаданных и `emitDecoratorMetadata` не требуются.
+
+```ts
+import permissions, { PermissionDeniedError, type RoleFacts } from '@sharpichka/sdk/permissions';
+
+const policy = permissions.create({
+  roles: ['editor', 'member', 'suspended'],
+  grants: {
+    'document.read': ['member'],
+    'document.write': ['editor'],
+  },
+});
+
+type Role = 'editor' | 'member' | 'suspended';
+const requestFacts = new WeakMap<object, RoleFacts<Role>>();
+// requestFacts заполняет только хост после авторизации; не JSON запроса.
+const guards = permissions.createGuards(policy, receiver => requestFacts.get(receiver));
+
+@guards.class('document.read')
+class Document {
+  #text = '';
+
+  @guards.method('document.write', permissions.rules.not('suspended'))
+  save(text: string): string {
+    this.#text = text;
+    return this.#text;
+  }
+
+  @guards.accessor('document.write')
+  get text(): string { return this.#text; }
+  set text(value: string) { this.#text = value; }
+}
+
+// Хост вычисляет этот снимок по подтверждённой личности и области документа.
+const document = new Document();
+requestFacts.set(document, { member: true, editor: true });
+document.save('Черновик');
+requestFacts.delete(document);
+try { document.save('Другой черновик'); }
+catch (error) {
+  if (error instanceof PermissionDeniedError) {
+    // Хост самостоятельно преобразует причину в транспортную ошибку.
+    console.log(error.code, error.reason);
+  }
+}
+```
+
+### API
+
+| Метод | Поведение |
+| --- | --- |
+| `permissions.createGuards(policy, resolveContext)` | Изолированная фабрика, резолвер получает только реальный объект-получатель вызова. |
+| `guards.method(action, rule?)` | Проверяет каждый вызов обычного или статического метода до его тела; сохраняет this, аргументы и возвращаемое значение. |
+| `guards.accessor(action, rule?)` | Проверяет все геттеры/сеттеры в дескрипторе; одно право на чтение и запись, либо отдельные защищённые методы для разных прав. |
+| `guards.class(action, rule?)` | Добавляет обязательную проверку для методов и аксессоров класса и потомков, явно защищённых той же фабрикой (включая наследуемые и статические). Несколько требований объединяются через И. |
+| `guards.require(receiver, action, rule?)` | Императивная проверка в транзакции, на границе запроса и внутри других операций без декораторов. Условия класса не добавляются к этой явной проверке. |
+| `permissions.rules.all(...rules)`, `any(...rules)`, `not(rule)` | Копируют и замораживают ограниченное дерево условий. Вычисляются тем же движком, что и литеральные правила. |
+
+Условие только сужает существующее право на действие, а не даёт новое право. Неизвестные роли в правилах вызывают отказ, в том числе внутри отрицания. Некорректное объявление (включая пустые ветви и циклы) вызывает ошибку при создании; последующие изменения исходного объекта правила не ослабляют установленную проверку.
+
+Каждый защищённый вызов заново получает от доверенного резолвера обычный объект (или объект без прототипа) с собственными булевыми фактами. Отсутствие контекста, неверный получатель, некорректный контекст, ошибка резолвера или отказ политики приводят к `PermissionDeniedError`, не выполняя тело метода. Ошибка содержит только `code = 'permission_denied'`, действие и причину: `missing_context`, `invalid_context`, `invalid_receiver`, `context_error`, `unknown_action`, `disabled`, `missing_grant` или `condition_failed`. При успехе асинхронный метод возвращает исходный Promise; отказ проверки происходит синхронно (используйте try/catch при await или вызывайте в асинхронной функции).
+
+### Граница безопасности
+
+- Декоратор класса усиливает явно защищённые операции; он **не** запрещает создание экземпляра, не защищает обычные поля, необъявленные методы или переопределения без декоратора. Каждый чувствительный переопределённый метод нужно декорировать явно.
+- Используйте приватные поля (`#text`) и защищённые аксессоры/методы, а не аннотацию обычного поля. Legacy-декоратор поля не перехватывает чтение и запись. У разных фабрик независимые требования класса.
+- Открытый SDK, декорированный класс браузера или присланные клиентом роли не дают авторитетного права доступа. Только доверенный сервер вычисляет факты по подтверждённой личности и владению/области ресурса. Используйте контекст конкретного запроса; не делите изменяемые факты доступа между параллельными запросами.
+- Для длительной операции повторно проверяйте права в авторитетной транзакции, если роль или состояние ресурса могли измениться после await. Декоратор проверяет вход, а не будущие изменения.
+- Рефлексия JavaScript и недоверенный код в том же окружении не являются песочницей. Не выдавайте клиенту резолвер, приватные таблицы фактов, исходную чувствительную реализацию или данные учётных записей. Ролей и учётных данных конкретной платформы в этой возможности нет.
+
+## 13. SDK достижений (0.6.0)
+
+`@sharpichka/sdk/achievements` — независимый каталог достижений и типизированный механизм привязки хоста, также доступный через `achievements`. SDK не выдаёт права и не хранит данные.
+
+```ts
+import achievements from '@sharpichka/sdk/achievements';
+
+const catalog = achievements.catalog([
+  achievements.newAchievement('first-run')
+    .title({ en: 'First run', ru: 'Первый забег' })
+    .description('Finish a run')
+    .counter(1).icon('run-badge').build(),
+] as const);
+const definition = catalog.getDefinition('first-run');
+```
+
+- `define({ id, title, description, progress, icon?, hidden? })` — декларативный аналог билдера. ID и ключи иконок — slug, тексты обычные, английский обязателен для объекта переводов, `localize` использует его при отсутствии локали. `hidden` влияет только на отображение, не на доступ.
+- `counter(target)` принимает положительные безопасные целые числа; `threshold(target)` поддерживает дробные значения. Прогресс от нуля до цели.
+- `catalog.list()` и `getDefinition(id)` возвращают неизменяемые метаданные.
+- `catalog.read({ getState })` предоставляет только `getAchievement(id)` (definition + state), `getProgress(id)`, `isUnlocked(id)`. Отказ хоста не превращается в выдуманное состояние.
+- Хост проверяет владельца, достоверность события, права, выполняет атомарное ограниченное обновление и устраняет повтор операций по operationId в области пользователя и каталога. Повтор события не увеличивает прогресс дважды. При increment хост ограничивает итог целью в транзакции. Проверки SDK не заменяют авторизацию. Не передавайте общий host-адаптер или учётные данные недоверенной активности/расширению. Разрешайте лишь конкретные команды, подтверждённые хостом и политикой доступа; клиентское заявление о завершении не доказательство.
+- Состояние: `{progress:number,unlocked:boolean,unlockedAt:string|null}`, метка UTC только после разблокировки. Unlock независимо разрешает хост, никаких платформенных перечислений или сетевых запросов модуль не содержит.
+
+См. [пример](../../../examples/achievements.mjs).
+
+### Серверный адаптер со скоупами (0.6.0)
+
+`achievements.connectHost(adapter)` принимает `ScopedAchievementHostAdapter`, который доверенный сервер привязывает к пространству имён активности и к авторизованному субъекту. Вызывающему коду нельзя передать произвольное пространство имён или ID пользователя. Адаптер предоставляет актуальные выданные права, не заявленные в манифесте, и в каждой атомарной операции перепроверяет согласие, доступ, владельца, проверенную версию определения, действующее правило и подтверждение события.
+
+| Скоуп | Методы фасада | Требуется пояснение |
+| --- | --- | --- |
+| `achievements:definitions:read:activity` | getDefinition(id), listDefinitions(limit?, cursor?) | Нет, публичные метаданные активности |
+| `achievements:definitions:create:activity` | createDefinition(definition, operationId) | Да |
+| `achievements:progress:read:self` | getState(id) или субъект self | Нет, только аккаунт |
+| `achievements:progress:write:self` | setProgress / increment(id, self, value, operationId) | Да |
+| `achievements:progress:read:authorized` | getState(id, authorized subject) | Да |
+| `achievements:progress:write:authorized` | setProgress / increment(id, authorized subject, value, operationId) | Да |
+| `achievements:unlock` | unlock(id, subject, evidence, operationId) | Да |
+| `achievements:grant` | grant(id, subject, evidence, operationId) | Да |
+| `achievements:revoke` | revoke(id, subject, evidence, operationId) | Да |
+
+Только чтение определений текущей активности доступно гостю. Глобальный `achievements:definitions:read:all` предназначен исключительно для отдельно авторизованной панели; в манифесте активности и в этом фасаде он недопустим. Все остальные скоупы требуют запуск с аккаунтом. Субъект `{ kind: 'authorized', reference: 'opaque-host-reference' }` — непрозрачная ссылка, а не ID пользователя; сервер независимо проверяет её подлинность, срок и применимость к данной операции. Для unlock/grant/revoke необходимо также подтверждение `{receipt:'opaque-server-receipt'}`, проверяемое сервером, а при обращении к другому субъекту требуется и скоуп записи разрешённого прогресса. Произвольная строка подтверждения, заявление клиента или манифест не дают права на выдачу/отзыв.
+
+```ts
+import achievements, { type ScopedAchievementHostAdapter } from '@sharpichka/sdk/achievements';
+
+declare const trustedAdapter: ScopedAchievementHostAdapter; // реализация сервера
+const host = achievements.connectHost(trustedAdapter);
+const item = await host.getDefinition('first-run');
+// Для регистрации определения передаём только одобренные метаданные.
+await host.createDefinition(item.definition, 'provision-verified-request-42');
+const state = await host.getState('first-run'); // только текущий авторизованный субъект
+```
+
+Нет методов редактирования, удаления или архивации. Один и тот же стабильный ID достижения остаётся связанным с активностью, метаданные обновляются только из проверенной новой версии репозитория. Хост возвращает актуальные метаданные и ревизию всем зрителям, не теряя прежний прогресс/награды. Перед сохранением сервер сверяет полное определение с декларативным каталогом точного актуального проверенного артефакта и привязанной активностью. Произвольные runtime-определения и изменение существующего определения запрещены; операции записи имеют ключ идемпотентности, связанный с приложением, субъектом и конкретным действием. Список поддерживает до 100 элементов и непрозрачный курсор хоста. Определения неизменяемы, методы прогресса возвращают только минимальное состояние без личности или метаданных определения. SDK отклоняет отсутствующий метод/скоуп, повреждённый или несоответствующий ответ. Хост отвечает за лимиты, фактическое правило, достоверность события, согласие и модерацию; SDK сам данные не хранит.
+
+Локальные каталоги доступны только для чтения; доверенный скоуп-адаптер не передаётся сторонним Worker.

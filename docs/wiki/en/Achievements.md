@@ -1,11 +1,12 @@
 # Achievements SDK (0.6.0)
 
-`@sharpichka/sdk/achievements` is a dependency-free catalog and typed host binding, also available as `sharpy.achievements`. It is not a permission grant or persistence engine.
+`@sharpichka/sdk/achievements` is a dependency-free catalog and typed host binding, also available as `achievements`. It is not a permission grant or persistence engine.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-const catalog = sharpy.achievements.catalog([
-  sharpy.achievements.newAchievement('first-run')
+import achievements from '@sharpichka/sdk/achievements';
+
+const catalog = achievements.catalog([
+  achievements.newAchievement('first-run')
     .title({ en: 'First run', ru: 'Первый забег' })
     .description('Finish a run')
     .counter(1).icon('run-badge').build(),
@@ -24,7 +25,7 @@ See [example](../../../examples/achievements.mjs).
 
 ## Scoped server binding (0.6.0)
 
-`sharpy.achievements.connectHost(adapter)` accepts a `ScopedAchievementHostAdapter` bound by trusted server code to the activity namespace and authenticated subject. The caller cannot supply a namespace ID or raw user ID. The adapter reports current effective grants, not a proposed manifest, and independently rechecks authorization, consent, ownership, reviewed immutable definition version, rule validity and operation receipt inside its atomic transaction.
+`achievements.connectHost(adapter)` accepts a `ScopedAchievementHostAdapter` bound by trusted server code to the activity namespace and authenticated subject. The caller cannot supply a namespace ID or raw user ID. The adapter reports current effective grants, not a proposed manifest, and independently rechecks authorization, consent, ownership, reviewed immutable definition version, rule validity and operation receipt inside its atomic transaction.
 
 | Scope | Methods in scoped facade | Sensitive explanation required |
 | --- | --- | --- |
@@ -41,9 +42,10 @@ See [example](../../../examples/achievements.mjs).
 Only current-activity definition reads are guest-safe. Global `achievements:definitions:read:all` is reserved for a separately authorized panel surface, never valid in an activity manifest or this host facade. Every other scope requires account mode. An authorized subject is `{ kind: 'authorized', reference: 'opaque-host-reference' }`, not a user ID; the server must independently verify a short-lived authentic permission reference. An award mutation also requires `{receipt:'opaque-server-receipt'}`, verified by the server, and an authorized subject additionally requires authorized progress write. A client assertion, arbitrary receipt string or declaration cannot grant achievements.
 
 ```ts
-import { sharpy, type ScopedAchievementHostAdapter } from '@sharpichka/sdk';
+import achievements, { type ScopedAchievementHostAdapter } from '@sharpichka/sdk/achievements';
+
 declare const trustedAdapter: ScopedAchievementHostAdapter; // server implementation
-const host = sharpy.achievements.connectHost(trustedAdapter);
+const host = achievements.connectHost(trustedAdapter);
 const item = await host.getDefinition('first-run');
 // To provision a definition, pass only metadata admitted by the host.
 await host.createDefinition(item.definition, 'provision-verified-request-42');

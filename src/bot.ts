@@ -148,4 +148,4 @@ export class BotClient {
 export class BotService {
   connect(options: BotOptions): BotClient { return new BotClient(options); }
 }
-export const sharpy = Object.freeze({ bot: Object.freeze(new BotService()) });
+export default Object.freeze(new BotService());

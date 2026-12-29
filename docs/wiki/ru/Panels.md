@@ -7,13 +7,13 @@
 ## Подключение и рендер
 
 ```ts
-import { sharpy, type PanelTransport } from '@sharpichka/sdk/panels';
+import panels, { type PanelTransport } from '@sharpichka/sdk/panels';
 
-const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
+const panel = panels.connect(self as unknown as PanelTransport, {
   permissions: ['profile:public:read', 'playlists:public:count:read'],
   network: { images: [], media: [], http: [] },
   onInit(context, app) {
-    app.render(sharpy.panels.newStack()
+    app.render(panels.newStack()
       .addHeading(context.profile?.login ?? 'Гость')
       .addButton('count', 'Посчитать плейлисты'));
   },
@@ -21,9 +21,9 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
     if (id !== 'count') return;
     try {
       const result = await app.getData('playlists:public:count:read');
-      app.render(sharpy.panels.newStack().addText(String(result.count)));
+      app.render(panels.newStack().addText(String(result.count)));
     } catch {
-      app.render(sharpy.panels.newStack().addText('Недоступно'));
+      app.render(panels.newStack().addText('Недоступно'));
     }
   },
 });
@@ -35,7 +35,7 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
 
 ## Контекст и разрешения
 
-`app.getContext()` содержит проверенный `layoutMode` ('list' или 'grid') и только разрешённые хостом поля. Отсутствующие поля не передаются. `hasDeclaredScope()` проверяет декларацию разработчика, а не текущее серверное разрешение. `sharpy.panels.getScopes()` и `getSensitiveScopes()` помогают локальному инструменту манифеста.
+`app.getContext()` содержит проверенный `layoutMode` ('list' или 'grid') и только разрешённые хостом поля. Отсутствующие поля не передаются. `hasDeclaredScope()` проверяет декларацию разработчика, а не текущее серверное разрешение. `panels.getScopes()` и `getSensitiveScopes()` помогают локальному инструменту манифеста.
 
 | Scope | Данные |
 | --- | --- |
@@ -59,7 +59,9 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
 Перед модерацией проверьте часть манифеста, описывающую разрешения, не выдавая прав:
 
 ```ts
-const checked = sharpy.panels.validateCapabilities({
+import panels from '@sharpichka/sdk/panels';
+
+const checked = panels.validateCapabilities({
   permissions: ['profile:public:read'],
   runtime: {
     network: { images: [], media: [], http: [] },

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sharpy, PermissionDeniedError } from '@sharpichka/sdk';
-import { permissions, permissionRules } from '@sharpichka/sdk/permissions';
+import permissions, { PermissionDeniedError, permissionRules } from '@sharpichka/sdk/permissions';
 
 const makePolicy = (disabled = '') => permissions.create({
   roles: ['editor', 'reader', 'suspended'],
@@ -77,7 +76,7 @@ test('class defaults narrow guards across inheritance and static receivers, incl
 
 test('guarded accessor protects private field reads and writes independently', () => {
   let facts = member;
-  const guards = sharpy.permissions.createGuards(makePolicy(), () => facts);
+  const guards = permissions.createGuards(makePolicy(), () => facts);
   class Doc {
     #secret = 42;
     get secret() { return this.#secret; }

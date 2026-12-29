@@ -1,11 +1,12 @@
 # SDK достижений (0.6.0)
 
-`@sharpichka/sdk/achievements` — независимый каталог достижений и типизированный механизм привязки хоста, также доступный через `sharpy.achievements`. SDK не выдаёт права и не хранит данные.
+`@sharpichka/sdk/achievements` — независимый каталог достижений и типизированный механизм привязки хоста, также доступный через `achievements`. SDK не выдаёт права и не хранит данные.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-const catalog = sharpy.achievements.catalog([
-  sharpy.achievements.newAchievement('first-run')
+import achievements from '@sharpichka/sdk/achievements';
+
+const catalog = achievements.catalog([
+  achievements.newAchievement('first-run')
     .title({ en: 'First run', ru: 'Первый забег' })
     .description('Finish a run')
     .counter(1).icon('run-badge').build(),
@@ -24,7 +25,7 @@ const definition = catalog.getDefinition('first-run');
 
 ## Серверный адаптер со скоупами (0.6.0)
 
-`sharpy.achievements.connectHost(adapter)` принимает `ScopedAchievementHostAdapter`, который доверенный сервер привязывает к пространству имён активности и к авторизованному субъекту. Вызывающему коду нельзя передать произвольное пространство имён или ID пользователя. Адаптер предоставляет актуальные выданные права, не заявленные в манифесте, и в каждой атомарной операции перепроверяет согласие, доступ, владельца, проверенную версию определения, действующее правило и подтверждение события.
+`achievements.connectHost(adapter)` принимает `ScopedAchievementHostAdapter`, который доверенный сервер привязывает к пространству имён активности и к авторизованному субъекту. Вызывающему коду нельзя передать произвольное пространство имён или ID пользователя. Адаптер предоставляет актуальные выданные права, не заявленные в манифесте, и в каждой атомарной операции перепроверяет согласие, доступ, владельца, проверенную версию определения, действующее правило и подтверждение события.
 
 | Скоуп | Методы фасада | Требуется пояснение |
 | --- | --- | --- |
@@ -41,9 +42,10 @@ const definition = catalog.getDefinition('first-run');
 Только чтение определений текущей активности доступно гостю. Глобальный `achievements:definitions:read:all` предназначен исключительно для отдельно авторизованной панели; в манифесте активности и в этом фасаде он недопустим. Все остальные скоупы требуют запуск с аккаунтом. Субъект `{ kind: 'authorized', reference: 'opaque-host-reference' }` — непрозрачная ссылка, а не ID пользователя; сервер независимо проверяет её подлинность, срок и применимость к данной операции. Для unlock/grant/revoke необходимо также подтверждение `{receipt:'opaque-server-receipt'}`, проверяемое сервером, а при обращении к другому субъекту требуется и скоуп записи разрешённого прогресса. Произвольная строка подтверждения, заявление клиента или манифест не дают права на выдачу/отзыв.
 
 ```ts
-import { sharpy, type ScopedAchievementHostAdapter } from '@sharpichka/sdk';
+import achievements, { type ScopedAchievementHostAdapter } from '@sharpichka/sdk/achievements';
+
 declare const trustedAdapter: ScopedAchievementHostAdapter; // реализация сервера
-const host = sharpy.achievements.connectHost(trustedAdapter);
+const host = achievements.connectHost(trustedAdapter);
 const item = await host.getDefinition('first-run');
 // Для регистрации определения передаём только одобренные метаданные.
 await host.createDefinition(item.definition, 'provision-verified-request-42');

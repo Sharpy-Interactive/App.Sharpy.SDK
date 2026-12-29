@@ -405,10 +405,12 @@ export type VoteStore = ReturnType<typeof createVoteStore>;
 export type RateLimiter = ReturnType<typeof createRateLimiter>;
 export type Scheduler = ReturnType<typeof createScheduler>;
 
-export const state = Object.freeze({
+const state = Object.freeze({
   createCooldownStore,
   createVoteStore,
   createRateLimiter,
   createScheduler,
   createDeadlineScheduler,
 });
+
+export default state;

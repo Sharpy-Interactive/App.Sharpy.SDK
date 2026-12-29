@@ -2,10 +2,11 @@
 
 [← Документация](Home.md) · [English](../en/Runtime-state.md)
 
-`sharpy.state` входит в корневые браузерный и Node-импорты, также есть именованный экспорт `state` из `@sharpichka/sdk/state`. SDK содержит ограниченные алгоритмы в памяти; хост задаёт лимиты, подтверждённый контекст, часы, таймеры, долговечное хранение и авторизацию. Импорт не обращается к сети и не выдаёт права.
+Импортируйте default-сервис из `@sharpichka/sdk/state`. SDK содержит ограниченные алгоритмы в памяти; хост задаёт лимиты, подтверждённый контекст, часы, таймеры, долговечное хранение и авторизацию. Импорт не обращается к сети и не выдаёт права.
 
 ```ts
-import { state } from '@sharpichka/sdk/state';
+import state from '@sharpichka/sdk/state';
+
 const cooldown = state.createCooldownStore({
   maxEntries: 100, maxSeconds: 60, overflow: 'deny',
   clock: () => Date.now(),

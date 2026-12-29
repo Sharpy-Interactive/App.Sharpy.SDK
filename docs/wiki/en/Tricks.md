@@ -12,9 +12,9 @@ This is a Node implementation of the existing Universal Game SDK v1 local diagno
 4. Pass that configuration to the SDK within a local Node game adapter. The game adapter must use its own authorized API to determine the events.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/tricks';
+import tricksSdk from '@sharpichka/sdk/tricks';
 
-const tricks = sharpy.tricks.connect(configFromDesktop);
+const tricks = tricksSdk.connect(configFromDesktop);
 // When the authorized game client reports the start:
 const written = await tricks.reportStarted();
 ```

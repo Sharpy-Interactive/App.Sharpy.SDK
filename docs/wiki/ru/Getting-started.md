@@ -18,8 +18,8 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 
 | Шаблон | Точка входа |
 | --- | --- |
-| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` в Node |
-| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` для проверяемых метаданных |
+| [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `botSdk` в Node |
+| [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `activities` для проверяемых метаданных |
 
 Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона фиксируют точную версию SDK в lockfile. Для манифеста v2 и скоупов достижений установите 0.6.0 явно. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
 
@@ -28,7 +28,7 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.6.0
+npm install --save-exact @sharpichka/sdk@0.7.0
 ```
 
 Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
@@ -51,37 +51,28 @@ npm test
 
 Сборка создаёт ESM-модули и декларации типов в `dist/`. Зависимость нужна только для разработки; у скомпилированного SDK нет runtime-зависимостей. В отдельном локальном проекте можно подключить собранный checkout через `npm install ../App.Sharpy.SDK`.
 
-## 4. Импорт пространства имён
+## 4. Импортируйте нужный модуль
 
-Корневой браузерный импорт:
-
-```ts
-import { sharpy } from '@sharpichka/sdk';
-
-console.log(sharpy.version); // версия протокола
-console.log(sharpy.runtime.getHookNames());
-console.log(sharpy.activities.getManifestPath());
-```
-
-Если нужен один сервис, используйте отдельную точку входа, пригодную для tree-shaking:
+У каждого сервиса есть отдельный default-экспорт ESM. Корневого агрегатора и агрегатора Node больше нет.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/panels';
-const view = sharpy.panels.newStack().addText('Привет');
+import activities from '@sharpichka/sdk/activities';
+import panels from '@sharpichka/sdk/panels';
+import consoleSdk from '@sharpichka/sdk/console';
+
+const view = panels.newStack().addText('Привет');
+console.log(consoleSdk.getHookNames());
+console.log(activities.getManifestPath());
 ```
 
-Другие безопасные для браузера точки: `@sharpichka/sdk/activities` и `@sharpichka/sdk/console`, предоставляющие `sharpy.activities` и `sharpy.runtime`.
-
-Импорт только для Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements и activity-worker. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/node';
-// sharpy.bot.connect(...), sharpy.tricks.connect(...)
+import botSdk from '@sharpichka/sdk/bot';
+import tricksSdk from '@sharpichka/sdk/tricks';
 ```
 
-Для одного Node-сервиса используйте `@sharpichka/sdk/bot` или `@sharpichka/sdk/tricks`. Обычные браузерные сборщики не разрешают эти экспорты. Не помещайте секреты в веб-приложения.
-
-**Реальный хост Console** предоставляет собственный ограниченный объект `sharpy`, а не пространство служебных инструментов SDK. См. [Console](Console.md).
+Не помещайте секреты в веб-приложения. Встроенная Консоль разрешает конечный список виртуальных default-импортов, а не произвольные пакеты. См. [Console](Console.md).
 
 ## 5. Проверка перед модерацией
 

@@ -1,17 +1,16 @@
-import { sharpy, PermissionDeniedError } from '@sharpichka/sdk';
-import type { RoleFacts } from '@sharpichka/sdk';
+import permissions, { PermissionDeniedError, type RoleFacts } from '@sharpichka/sdk/permissions';
 
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['editor', 'member'],
   grants: { 'document.write': ['editor'], 'document.read': ['member'] },
 });
 const contexts = new WeakMap<object, RoleFacts<'editor' | 'member'>>();
-const guards = sharpy.permissions.createGuards(policy, receiver => contexts.get(receiver));
+const guards = permissions.createGuards(policy, receiver => contexts.get(receiver));
 
 @guards.class('document.read')
 class Document {
   #value = '';
-  @guards.method('document.write', sharpy.permissions.rules.all('editor', 'member'))
+  @guards.method('document.write', permissions.rules.all('editor', 'member'))
   update(value: string) { this.#value = value; return this.#value; }
   @guards.accessor('document.read')
   get value() { return this.#value; }

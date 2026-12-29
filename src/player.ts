@@ -44,4 +44,6 @@ export function createPlayer(resolve: () => PlayerBackend) {
 }
 
 /** Host-binding factory; no host is selected or contacted by importing the SDK. */
-export const player = Object.freeze({ create: createPlayer });
+const player = Object.freeze({ create: createPlayer });
+
+export default player;

@@ -1,4 +1,5 @@
-import { sharpy } from '../../src/index.js';
+import queueSdk from '@sharpichka/sdk/queue';
+import playerSdk from '@sharpichka/sdk/player';
 
 interface Track { id: string; title: string }
 interface Requester { username: string }
@@ -30,8 +31,8 @@ declare const backend: {
   previousTrack(force?: boolean): boolean;
 };
 
-const queue = sharpy.queue.create(() => backend);
-const player = sharpy.player.create(() => backend);
+const queue = queueSdk.create(() => backend);
+const player = playerSdk.create(() => backend);
 const next: Promise<Track> = queue.addTrack('song', {
   requester: { username: 'viewer' },
   order: { source: 'chat' },

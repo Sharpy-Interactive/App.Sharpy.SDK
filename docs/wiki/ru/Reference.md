@@ -2,17 +2,13 @@
 
 [← Главная документации](Home.md) · [English](../en/Reference.md)
 
-Все публичные точки входа используют пространства имён `sharpy` в нижнем регистре. Старые глобальные пространства имён не поддерживаются; три модуля хоста дополнительно экспортируют именованные фабрики и типы. Типы и внутренние функции анализа не являются альтернативными способами исполнения.
-
-## Браузерный корень
-
-`sharpy` (замороженный объект): `version` (строка протокола), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`, `permissions`, `queue`, `player`. Независимые безопасные для браузера импорты предоставляют те же сервисы внутри собственного lowercase-объекта `sharpy`. Bot и Tricks имеют отдельные Node-специфичные точки входа или агрегат `@sharpichka/sdk/node`.
+Независимые подпути экспортируют default-сервис и необходимые именованные типы и примитивы. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
 
 ## Activities
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.activities | getManifestPath() | string |
+| activities | getManifestPath() | string |
 | | openManifest(input: unknown) | Activity |
 | | tryOpenManifest(input: unknown) | Activity или null |
 | | newActivity(id: string) | ActivityBuilder |
@@ -36,7 +32,7 @@
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.runtime | getHookNames() | readonly LowCodeHookName[] |
+| runtime | getHookNames() | readonly LowCodeHookName[] |
 | | getSandboxBindings() | readonly ConsoleSandboxBinding[] |
 | | getSandboxDeclarations() | string (декларации редактора) |
 | | newScript(callback) | ConsoleScript<R> |
@@ -50,7 +46,7 @@
 
 | Объект | Метод | Результат |
 | --- | --- | --- |
-| sharpy.panels | connect(transport, options) | PanelApp |
+| panels | connect(transport, options) | PanelApp |
 | | newStack(), newRow() | PanelViewBuilder |
 | | getScopes(), getSensitiveScopes() | readonly массивы scope |
 | | validateCapabilities(input) | PanelCapabilityManifest или null (только метаданные) |
@@ -70,7 +66,7 @@
 
 | Объект/метод | Результат |
 | --- | --- |
-| sharpy.bot.connect(BotOptions) | BotClient (ID бота и отдельный секрет) |
+| botSdk.connect(BotOptions) | BotClient (ID бота и отдельный секрет) |
 | BotClient.getId() | string |
 | getEventKinds() | readonly BotEventKind[] |
 | getAssignments() | Promise<BotAssignments> |
@@ -83,7 +79,7 @@
 
 | Объект/метод | Результат |
 | --- | --- |
-| sharpy.tricks.connect(config, options?) | TricksClient, привязанный к временному локальному конфигу |
+| tricksSdk.connect(config, options?) | TricksClient, привязанный к временному локальному конфигу |
 | TricksClient.getSupportedEvents() | readonly GameEvent[] |
 | reportStarted(), reportEnded(), reportAchievement() | Promise<boolean> |
 | reportEvent(GameEvent) | Promise<boolean> |
@@ -98,19 +94,19 @@
 ### Политика разрешений
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
+import permissions from '@sharpichka/sdk/permissions';
 
 const evidence = { author: true, suspended: false }; // доверенный снимок сервера
-const sameResource = sharpy.permissions.matchesScope(
+const sameResource = permissions.matchesScope(
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
 );
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['team.author', 'team.suspended'],
   grants: { publish: ['team.author'] },
 });
 const roles = sameResource
-  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  ? permissions.bindRoles('team', ['author', 'suspended'], evidence)
   : {};
 const result = policy.explain('publish', roles, { not: 'team.suspended' });
 // { allowed: true, reason: 'granted' }
@@ -131,15 +127,15 @@ const result = policy.explain('publish', roles, { not: 'team.suspended' });
 ### Очередь и плеер: типизированные адаптеры хоста
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
 
 function bindHost<Track, Requester, Order, Owner>(
   resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
   resolvePlayer: () => PlayerBackend,
 ) {
-  const queue = sharpy.queue.create(resolveQueue);
-  const player = sharpy.player.create(resolvePlayer);
+  const queue = queueSdk.create(resolveQueue);
+  const player = playerSdk.create(resolvePlayer);
   return { queue, player };
 }
 ```
@@ -155,7 +151,7 @@ function bindHost<Track, Requester, Order, Owner>(
 | `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Очистка и политика дубликатов хоста |
 | `shuffle()`, `playNow(track)` | Запрос операции хоста |
 
-`sharpy.queue.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
+`queueSdk.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
 
 | Метод плеера | Действие |
 | --- | --- |
@@ -163,4 +159,4 @@ function bindHost<Track, Requester, Order, Owner>(
 | `deleteFromHistory(id?)`, `clearHistory()` | Операции истории хоста |
 | `hasPreviousTrack()`, `previous({force}?)` | Проверка и запрос навигации назад |
 
-Подпути предоставляют именованные экспорты `permissions`, `queue` и `player`; корневой браузерный импорт и агрегат Node включают их в `sharpy`. Встроенная Консоль использует отдельный ограниченный runtime, а не эти фабрики хоста. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр UI не является авторизацией.
+Импортируйте default-сервисы из `@sharpichka/sdk/permissions`, `@sharpichka/sdk/queue` и `@sharpichka/sdk/player`. Встроенная Консоль использует отдельный ограниченный runtime. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр не является авторизацией.

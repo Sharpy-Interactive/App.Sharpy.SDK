@@ -1,13 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sharpy } from '../dist/index.js';
-import { achievements, AchievementCapabilityError } from '../dist/achievements.js';
-import { sharpy as nodeSdk } from '../dist/node.js';
+import achievements, { AchievementCapabilityError } from '@sharpichka/sdk/achievements';
 const definition = { id: 'first-run', title: { en: 'First run', ru: 'Первый забег' }, description: 'Finish', progress: { kind: 'counter', target: 3 } };
 const locked = { progress: 0, unlocked: false, unlockedAt: null };
-test('root and subpath share generic namespace; immutable fluent and data definitions', () => {
-  assert.equal(sharpy.achievements, achievements);
-  assert.equal(nodeSdk.achievements, achievements);
+test('explicit achievement module; immutable fluent and data definitions', () => {
+  assert(Object.isFrozen(achievements));
   const a = achievements.newAchievement('first-run').title(definition.title).description('Finish').counter(3).build();
   assert.deepEqual(a, definition);
   assert(Object.isFrozen(a) && Object.isFrozen(a.title) && Object.isFrozen(a.progress));

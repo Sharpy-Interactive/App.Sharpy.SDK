@@ -7,9 +7,9 @@
 ## Создание и просмотр активности
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/activities';
+import activities from '@sharpichka/sdk/activities';
 
-const activity = sharpy.activities.newActivity('winter-puzzle')
+const activity = activities.newActivity('winter-puzzle')
   .setName({ ru: 'Зима', en: 'Winter', uk: 'Зима', be: 'Зіма' })
   .setDescription({ ru: 'Пазл', en: 'Puzzle', uk: 'Пазл', be: 'Пазл' })
   .setEntrypoint('dist/activity.js')
@@ -25,7 +25,7 @@ const json = JSON.stringify(activity, null, 2);
 
 Для сезонной доступности используйте `setSeasonal(startsAt, endsAt)` с полуоткрытым интервалом UTC: начало включено, конец исключён. `isAvailable(account, now?)` определяет локальную доступность, но не права доступа.
 
-`sharpy.activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
+`activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
 
 ## Манифест v2
 
@@ -63,13 +63,14 @@ const json = JSON.stringify(activity, null, 2);
 
 ### SDK размещённого Worker v1 (0.5.0)
 
-Проверенный инвентарь пакета `sharpy.activity.package.json` может объявлять `runtime: sharpy.activities.worker.runtime` (точно `{kind:'hosted-worker-v1'}`). Манифест v2 не объявляет runtime: он объявляет запрошенные скоупы запуска и достижений. Допуск исполняемого неизменяемого артефакта определяет хост; SDK не выдаёт разрешения. Соберите один классический worker-скрипт без runtime-импортов, DOM, сети, данных аккаунта и прав на выдачу достижений.
+Проверенный инвентарь пакета `sharpy.activity.package.json` может объявлять `runtime: activityWorker.runtime` (точно `{kind:'hosted-worker-v1'}`). Манифест v2 не объявляет runtime: он объявляет запрошенные скоупы запуска и достижений. Допуск исполняемого неизменяемого артефакта определяет хост; SDK не выдаёт разрешения. Соберите один классический worker-скрипт без runtime-импортов, DOM, сети, данных аккаунта и прав на выдачу достижений.
 
 ```ts
-import { sharpy, type ActivityWorkerTransport } from '@sharpichka/sdk/activities';
+import activityWorker, { type ActivityWorkerTransport } from '@sharpichka/sdk/activity-worker';
+
 const port: ActivityWorkerTransport = { postMessage: message => self.postMessage(message), onmessage: null };
 self.addEventListener('message', event => port.onmessage?.(event));
-const worker = sharpy.activities.worker;
+const worker = activityWorker;
 worker.createApp(port, {
   onInit(context, app) {
     app.render(worker.view().addHeading(context.view).addButton('start', 'Начать'));
@@ -88,7 +89,9 @@ worker.createApp(port, {
 ### Модель скоупов (манифест v2)
 
 ```ts
-const activity = sharpy.activities.newActivity('scoreboard')
+import activities from '@sharpichka/sdk/activities';
+
+const activity = activities.newActivity('scoreboard')
   .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
   .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
   .setEntrypoint('dist/activity.js')
@@ -107,6 +110,6 @@ console.log(activity.getEffectiveScopes('guest')); // гостевой запу�
 
 ### Декларативные метаданные достижений
 
-Проверяемый манифест активности может содержать `achievements` (1–100 уникальных стабильных ID). Метаданные можно создать через `setAchievements([sharpy.achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Завершить подтверждённый забег.').counter(1).icon('assets/first-run.webp').build()])`. Объявите `achievements:definitions:create:activity` с пояснением. Название ≤120 / описание ≤1000, обычные строки без внешних пробелов или локализованные объекты с обязательным английским. Цель счётчика — безопасное положительное целое, порога — конечное положительное число. Иконка необязательна, только относительный путь к PNG/JPG/JPEG/WEBP (≤240 символов и ≤8 компонентов); хост проверяет точный проверяемый инвентарь и тип содержимого. Если формат пакета не допускает инертных ресурсов, не указывайте иконку: используется стандартная. Внешние URL, SVG, выход из каталога, исполняемые ресурсы запрещены.
+Проверяемый манифест активности может содержать `achievements` (1–100 уникальных стабильных ID). Метаданные можно создать через `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Завершить подтверждённый забег.').counter(1).icon('assets/first-run.webp').build()])`. Объявите `achievements:definitions:create:activity` с пояснением. Название ≤120 / описание ≤1000, обычные строки без внешних пробелов или локализованные объекты с обязательным английским. Цель счётчика — безопасное положительное целое, порога — конечное положительное число. Иконка необязательна, только относительный путь к PNG/JPG/JPEG/WEBP (≤240 символов и ≤8 компонентов); хост проверяет точный проверяемый инвентарь и тип содержимого. Если формат пакета не допускает инертных ресурсов, не указывайте иконку: используется стандартная. Внешние URL, SVG, выход из каталога, исполняемые ресурсы запрещены.
 
 Хост связывает определение со стабильным ID активности и достижения; при новой версии репозитория проверяет сохранение типа и цели прогресса. Только проверенная новая версия может изменить название, описание или иконку для старых обладателей. Обновление метаданных или повторное добавление ID не сбрасывает прогресс/награды. Методов редактирования, архивации или удаления в SDK нет.

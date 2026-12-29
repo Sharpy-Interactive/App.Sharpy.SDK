@@ -1,6 +1,6 @@
-import { sharpy } from '@sharpichka/sdk';
-const catalog = sharpy.achievements.catalog([
-  sharpy.achievements.newAchievement('first-run')
+import achievements from '@sharpichka/sdk/achievements';
+const catalog = achievements.catalog([
+  achievements.newAchievement('first-run')
     .title({ en: 'First run', ru: 'Первый забег' })
     .description('Finish a run').counter(1).build(),
 ]);

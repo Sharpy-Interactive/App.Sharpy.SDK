@@ -7,13 +7,13 @@ Panel Worker packages run only under the host's reviewed isolation mechanism. Bu
 ### Connect and render
 
 ```ts
-import { sharpy, type PanelTransport } from '@sharpichka/sdk/panels';
+import panels, { type PanelTransport } from '@sharpichka/sdk/panels';
 
-const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
+const panel = panels.connect(self as unknown as PanelTransport, {
   permissions: ['profile:public:read', 'playlists:public:count:read'],
   network: { images: [], media: [], http: [] },
   onInit(context, app) {
-    app.render(sharpy.panels.newStack()
+    app.render(panels.newStack()
       .addHeading(context.profile?.login ?? 'Guest')
       .addButton('count', 'Count playlists'));
   },
@@ -21,9 +21,9 @@ const panel = sharpy.panels.connect(self as unknown as PanelTransport, {
     if (id !== 'count') return;
     try {
       const result = await app.getData('playlists:public:count:read');
-      app.render(sharpy.panels.newStack().addText(String(result.count)));
+      app.render(panels.newStack().addText(String(result.count)));
     } catch {
-      app.render(sharpy.panels.newStack().addText('Unavailable'));
+      app.render(panels.newStack().addText('Unavailable'));
     }
   },
 });
@@ -35,7 +35,7 @@ The tree has a maximum of 64 nodes, depth 6, 16 children per group, 8000 accumul
 
 ### Context and scopes
 
-`app.getContext()` contains validated `layoutMode` ('list' or 'grid') and only context fields granted by the host. Missing fields are omitted. `hasDeclaredScope()` checks your declaration, not the current authenticated grant. `sharpy.panels.getScopes()` and `getSensitiveScopes()` support local manifest tooling.
+`app.getContext()` contains validated `layoutMode` ('list' or 'grid') and only context fields granted by the host. Missing fields are omitted. `hasDeclaredScope()` checks your declaration, not the current authenticated grant. `panels.getScopes()` and `getSensitiveScopes()` support local manifest tooling.
 
 | Scope | Data |
 | --- | --- |
@@ -60,7 +60,9 @@ Sensitive scopes require a developer explanation of why and where the data is us
 Before review, validate the capability-related part of the panel manifest without issuing permissions:
 
 ```ts
-const checked = sharpy.panels.validateCapabilities({
+import panels from '@sharpichka/sdk/panels';
+
+const checked = panels.validateCapabilities({
   permissions: ['profile:public:read'],
   runtime: {
     network: { images: [], media: [], http: [] },

@@ -12,9 +12,9 @@ Node-реализация существующего локального диа
 4. Передайте конфигурацию SDK внутри локального Node-адаптера игры. Адаптер должен определять события через собственный разрешённый API.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/tricks';
+import tricksSdk from '@sharpichka/sdk/tricks';
 
-const tricks = sharpy.tricks.connect(configFromDesktop);
+const tricks = tricksSdk.connect(configFromDesktop);
 // Когда авторизованный игровой клиент сообщает о начале:
 const written = await tricks.reportStarted();
 ```

@@ -76,4 +76,4 @@ export class TricksClient {
 export class TricksService {
   connect(config: unknown, options?: GamePreviewOptions): TricksClient { return new TricksClient(config, options); }
 }
-export const sharpy = Object.freeze({ tricks: Object.freeze(new TricksService()) });
+export default Object.freeze(new TricksService());

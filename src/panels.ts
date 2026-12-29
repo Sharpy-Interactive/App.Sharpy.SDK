@@ -282,4 +282,4 @@ export class PanelsService {
   getScopes(): readonly PanelContextScope[] { return [...PANEL_SCOPES]; }
   getSensitiveScopes(): readonly BrokerScope[] { return [...SENSITIVE_BROKER_SCOPES]; }
 }
-export const sharpy = Object.freeze({ panels: Object.freeze(new PanelsService()) });
+export default Object.freeze(new PanelsService());

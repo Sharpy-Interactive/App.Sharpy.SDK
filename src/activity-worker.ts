@@ -161,8 +161,10 @@ export class ActivityWorkerApp {
   };
 }
 
-export const activityWorker = Object.freeze({
+const activityWorker = Object.freeze({
   runtime: ACTIVITY_WORKER_RUNTIME,
   view: (layout: 'stack' | 'row' = 'stack') => new ActivityViewBuilder(layout),
   createApp: (port: ActivityWorkerTransport, options: ActivityWorkerOptions) => new ActivityWorkerApp(port, options),
 });
+
+export default activityWorker;

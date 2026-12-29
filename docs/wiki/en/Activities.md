@@ -7,9 +7,9 @@ Activities are UI experiences opened by the site activity host. The SDK builds a
 ### Create and inspect an activity
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/activities';
+import activities from '@sharpichka/sdk/activities';
 
-const activity = sharpy.activities.newActivity('winter-puzzle')
+const activity = activities.newActivity('winter-puzzle')
   .setName({ ru: 'Зима', en: 'Winter', uk: 'Зима', be: 'Зіма' })
   .setDescription({ ru: 'Пазл', en: 'Puzzle', uk: 'Пазл', be: 'Пазл' })
   .setEntrypoint('dist/activity.js')
@@ -25,7 +25,7 @@ const json = JSON.stringify(activity, null, 2);
 
 Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclusive, end exclusive, UTC only. Use `isAvailable(account, now?)` to decide local eligibility. This is not authorization.
 
-`sharpy.activities.openManifest(input)` validates or throws `invalid_activity_manifest`. `tryOpenManifest(input)` returns null for an invalid manifest and is convenient for forms. `activity.toJSON()` returns a defensive copy; mutating it won't alter the Activity.
+`activities.openManifest(input)` validates or throws `invalid_activity_manifest`. `tryOpenManifest(input)` returns null for an invalid manifest and is convenient for forms. `activity.toJSON()` returns a defensive copy; mutating it won't alter the Activity.
 
 ### Manifest v2
 
@@ -64,13 +64,14 @@ Native first-party developers may consult the `NativeActivityViewProps` declarat
 
 ### Hosted worker SDK v1 (0.5.0)
 
-The reviewed package inventory `sharpy.activity.package.json` may declare `runtime: sharpy.activities.worker.runtime` (exactly `{kind:'hosted-worker-v1'}`). The activity manifest v2 does not declare runtime; it declares requested launch and achievement scopes. The host decides whether to admit the immutable artifact; SDK validation does not execute it or grant permission. Bundle to a single classic worker script without runtime imports, DOM, network, identity or entitlement APIs.
+The reviewed package inventory `sharpy.activity.package.json` may declare `runtime: activityWorker.runtime` (exactly `{kind:'hosted-worker-v1'}`). The activity manifest v2 does not declare runtime; it declares requested launch and achievement scopes. The host decides whether to admit the immutable artifact; SDK validation does not execute it or grant permission. Bundle to a single classic worker script without runtime imports, DOM, network, identity or entitlement APIs.
 
 ```ts
-import { sharpy, type ActivityWorkerTransport } from '@sharpichka/sdk/activities';
+import activityWorker, { type ActivityWorkerTransport } from '@sharpichka/sdk/activity-worker';
+
 const port: ActivityWorkerTransport = { postMessage: message => self.postMessage(message), onmessage: null };
 self.addEventListener('message', event => port.onmessage?.(event));
-const worker = sharpy.activities.worker;
+const worker = activityWorker;
 worker.createApp(port, {
   onInit(context, app) {
     app.render(worker.view().addHeading(context.view).addButton('start', 'Start'));
@@ -89,7 +90,9 @@ worker.createApp(port, {
 ### Scope model (manifest v2)
 
 ```ts
-const activity = sharpy.activities.newActivity('scoreboard')
+import activities from '@sharpichka/sdk/activities';
+
+const activity = activities.newActivity('scoreboard')
   .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
   .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
   .setEntrypoint('dist/activity.js')
@@ -108,6 +111,6 @@ Declare one or both independent launch scopes. Guests may read public achievemen
 
 ### Declarative achievement metadata
 
-A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). Build metadata with `setAchievements([sharpy.achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Complete a verified run.').counter(1).icon('assets/first-run.webp').build()])`. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
+A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). Build metadata with `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Complete a verified run.').counter(1).icon('assets/first-run.webp').build()])`. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
 
 The host binds every definition to the stable activity/achievement ID and verifies existing progression rule kind/target when accepting new repository versions. Only the reviewed version may update title, description or icon for existing holders; progress and awards may not be reset by a metadata update or removal/reintroduction of a definition. There is no edit, archive, or delete SDK operation.

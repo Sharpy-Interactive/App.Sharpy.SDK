@@ -6,12 +6,12 @@ The hosted Console is Sharpy's low-code scripting environment. The SDK provides 
 
 ## 1. Developer tooling versus hosted script
 
-For editor tooling and local tests, import the runtime service:
+For editor tooling and local tests, import the Console tooling service:
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/console';
+import consoleSdk from '@sharpichka/sdk/console';
 
-const testable = sharpy.runtime.newScript(ctx => {
+const testable = consoleSdk.newScript(ctx => {
   if (ctx.event?.name === 'onTrackStart' && ctx.track) ctx.bot?.log(ctx.track.title);
 });
 testable.run({ params: {} }); // offline, no network or user authorization is implied
@@ -19,11 +19,15 @@ testable.run({ params: {} }); // offline, no network or user authorization is im
 
 A `ConsoleScript<R>` returns exactly the result of your supplied callback. Use test doubles for capability objects. The actual host's AST interpreter and verified execution context remain the only execution authority for deployed scripts.
 
-The hosted script namespace is injected by the compatible runtime. Do not import the SDK tooling into such a script. Only the lowercase `sharpy` object exposes domain values and methods:
+A compatible hosted Console resolves a finite set of static default imports to its scoped capability objects. They are virtual modules, not npm packages loaded by the script. Import only the modules you need:
 
 ```js
-if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
-  sharpy.bot.log(sharpy.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+if (runtime.event?.name === 'onTrackStart' && track) {
+  bot.log(track.title);
 }
 ```
 
@@ -31,7 +35,7 @@ No unscoped domain values, duplicate HTTP/wait aliases, raw services or account 
 
 ## 2. Trigger catalog
 
-`sharpy.runtime.getHookNames()` on the **tooling service** returns these existing names:
+`consoleSdk.getHookNames()` on the **tooling service** returns these existing names:
 
 | Hook | Payload fields |
 | --- | --- |
@@ -49,8 +53,12 @@ Events are supplied by the host only when applicable. Scripts must handle absent
 A compatible host implements one listener namespace per hook. Attach only to the current matching hook while the script initializes:
 
 ```js
-sharpy.runtime.onTrackStart.addListener(event => {
-  sharpy.bot.log(event.data.track.title);
+import runtime from '@sharpichka/sdk/runtime';
+import track from '@sharpichka/sdk/track';
+import bot from '@sharpichka/sdk/bot';
+
+runtime.onTrackStart.addListener(event => {
+  bot.log(event.data.track.title);
 });
 ```
 
@@ -58,18 +66,18 @@ Listener callback receives the full typed event `{name,time,data}`, not only its
 
 ## 4. Scoped capability map
 
-`sharpy.runtime.getSandboxDeclarations()` produces the editor type declarations and a single typed ambient `sharpy` object. `getSandboxBindings()` returns a defensive copy of the exact source-to-property paths for the trusted host (26 existing wrapped capabilities, not editable permission grants). The host constructs hook listeners separately.
+`consoleSdk.getSandboxDeclarations()` produces ambient module declarations for the finite virtual import list. `getSandboxModules()` returns the allowed specifiers and exact host paths. `getSandboxBindings()` returns a defensive copy of the exact source-to-property paths for the trusted host (26 existing wrapped capabilities, not editable permission grants). The host constructs hook listeners separately.
 
 | Namespace/property | Host-provided wrappers |
 | --- | --- |
-| Playback | sharpy.track, sharpy.queue, sharpy.player, sharpy.blacklist, sharpy.sounds |
-| Interaction | sharpy.user, sharpy.reward, sharpy.bot, sharpy.chat, sharpy.suggestions |
-| State | sharpy.points, sharpy.storage.local, sharpy.cooldown, sharpy.votes |
-| Helpers | sharpy.command, sharpy.schedule, sharpy.utils, sharpy.ui, sharpy.perms |
-| Runtime | sharpy.runtime.event, message, params, settings, sleep, t |
-| Network | sharpy.http (existing restricted host wrapper) |
+| Playback | track, queue, player, blacklist, sounds |
+| Interaction | user, reward, bot, chat, suggestions |
+| State | points, storage.local, cooldown, votes |
+| Helpers | command, schedule, utils, ui, perms |
+| Runtime | runtime.event, message, params, settings, sleep, t |
+| Network | http (existing restricted host wrapper) |
 
-Storage retains the actual per-app key/value methods and limits; it is **not** Chrome storage semantics. Use `sharpy.storage.local.get(key)` and other declared methods. Do not assume asynchronous persistence or browser extension data access beyond the specified host contract.
+Storage retains the actual per-app key/value methods and limits; it is **not** Chrome storage semantics. Use `storage.local.get(key)` and other declared methods. Do not assume asynchronous persistence or browser extension data access beyond the specified host contract.
 
 ## 5. Limits and errors
 

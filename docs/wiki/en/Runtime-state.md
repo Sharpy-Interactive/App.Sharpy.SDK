@@ -2,10 +2,11 @@
 
 [← Documentation](Home.md) · [Русский](../ru/Runtime-state.md)
 
-`sharpy.state` is available in the browser and Node roots and as the named `state` export in `@sharpichka/sdk/state`. It owns bounded, in-memory algorithms, while the caller owns limits, identity evidence, clock, timers, storage durability and authorization. No network or runtime privilege is acquired by importing it.
+Import the default service from `@sharpichka/sdk/state`. It owns bounded, in-memory algorithms, while the caller owns limits, identity evidence, clock, timers, storage durability and authorization. No network or runtime privilege is acquired by importing it.
 
 ```ts
-import { state } from '@sharpichka/sdk/state';
+import state from '@sharpichka/sdk/state';
+
 const cooldown = state.createCooldownStore({
   maxEntries: 100, maxSeconds: 60, overflow: 'deny',
   clock: () => Date.now(),

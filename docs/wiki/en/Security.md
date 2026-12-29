@@ -27,7 +27,7 @@ Test responsive list/grid modes, labels, loading/error states, and close/reopen 
 
 ### Console
 
-Use the host's wrapped capabilities only. Never call privileged methods directly or attempt to escape the interpreter. `sharpy.runtime.getSandboxBindings()` is a finite list for host developers, not a way to inject new services. A local helper does not establish server identity. Preview and actual execution roles must remain separate.
+Use the host's wrapped capabilities only. Never call privileged methods directly or attempt to escape the interpreter. `consoleSdk.getSandboxBindings()` is a finite list for host developers, not a way to inject new services. A local helper does not establish server identity. Preview and actual execution roles must remain separate.
 
 ### Bots and game adapters
 

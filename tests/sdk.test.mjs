@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { sharpy } from '@sharpichka/sdk';
 import { copyJson, localeText, utcTime } from '../dist/core.js';
-import { sharpy as activitySdk, Activity } from '@sharpichka/sdk/activities';
-import { sharpy as consoleSdk } from '@sharpichka/sdk/console';
-import { sharpy as panelSdk, PanelApp } from '@sharpichka/sdk/panels';
-import { sharpy as botSdk } from '@sharpichka/sdk/bot';
-import { sharpy as tricksSdk } from '@sharpichka/sdk/tricks';
-import { sharpy as nodeSdk } from '@sharpichka/sdk/node';
+import activitySdk, { Activity } from '@sharpichka/sdk/activities';
+import consoleSdk from '@sharpichka/sdk/console';
+import panelSdk, { PanelApp } from '@sharpichka/sdk/panels';
+import botSdk from '@sharpichka/sdk/bot';
+import tricksSdk from '@sharpichka/sdk/tricks';
 
 const manifest = JSON.parse(await readFile(new URL('../examples/sharpy.activity.json', import.meta.url), 'utf8'));
 const clone = value => JSON.parse(JSON.stringify(value));
@@ -17,7 +15,7 @@ const scope = 'playlists:public:count:read';
 const makePanel = (options = {}) => {
   const sent = [], errors = [], presses = [], contexts = [];
   const port = { onmessage: null, postMessage(value) { sent.push(value); } };
-  const sdk = panelSdk.panels.connect(port, { permissions: [scope], network, onInit: value => contexts.push(value),
+  const sdk = panelSdk.connect(port, { permissions: [scope], network, onInit: value => contexts.push(value),
     onPress: id => presses.push(id), onError: error => errors.push(error.message), ...options });
   const receive = data => port.onmessage?.({ data });
   const init = () => receive({ kind: 'init', context: { layoutMode: 'grid' } });
@@ -44,7 +42,7 @@ test('locale data exact, four values required, no empty values', () => {
   assert.equal(localeText({ ru: 'а', en: 'b', be: ' ', uk: 'd' }, 100), null);
 });
 test('manifest sample validates; eligibility follows UTC window and account', () => {
-  const parsed = activitySdk.activities.tryOpenManifest(manifest);
+  const parsed = activitySdk.tryOpenManifest(manifest);
   assert.deepEqual(parsed.toJSON(), manifest);
   assert.equal(parsed.isAvailable(true, Date.parse('2026-12-28T00:00:00Z')), true);
   assert.equal(parsed.isAvailable(false, Date.parse('2026-12-28T00:00:00Z')), false);
@@ -53,24 +51,24 @@ test('manifest sample validates; eligibility follows UTC window and account', ()
 test('activity entrypoints cannot use URL, escapes, encoding, traversal or unreviewed kinds', () => {
   for (const entrypoint of ['https://example.test/a.js', '../a.js', 'src/../a.js', '/a.js', 'a.js?x=1',
     'a.js#x', 'src\\evil.js', 'src/%2e%2e/a.js', 'a.tsx', 'a/b/c/d/e/f/g/h/i.js']) {
-    assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, entrypoint }), null, entrypoint);
+    assert.equal(activitySdk.tryOpenManifest({ ...manifest, entrypoint }), null, entrypoint);
   }
-  for (const id of ['Bad ID', 'a\n']) assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, id }), null);
+  for (const id of ['Bad ID', 'a\n']) assert.equal(activitySdk.tryOpenManifest({ ...manifest, id }), null);
 });
 test('activity rejects bad view sets, schema drift and invalid schedule', () => {
   for (const patch of [{ views: ['game'] }, { views: ['overview', 'overview'] }, { sdkVersion: '2' },
     { immersiveViews: ['unknown'] }, { launchCommand: 'npm start' }, { requiresAccount: 'false' },
     { availability: { kind: 'seasonal', startsAt: '2027-02-29T00:00:00Z', endsAt: '2027-03-01T00:00:00Z' } }]) {
-    assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, ...patch }), null);
+    assert.equal(activitySdk.tryOpenManifest({ ...manifest, ...patch }), null);
   }
 });
 test('Console script receives caller-defined actual capabilities only', () => {
   let printed;
-  const fn = consoleSdk.runtime.newScript(context => context.bot?.log(context.event?.name ?? 'manual'));
+  const fn = consoleSdk.newScript(context => context.bot?.log(context.event?.name ?? 'manual'));
   fn.run({ params: {}, bot: { log: value => { printed = value; } } });
   assert.equal(printed, 'manual');
   assert.equal(fn.run({ params: {} }), undefined);
-  assert.deepEqual(consoleSdk.runtime.getHookNames(), ['onChatMessage','onTrackRequested','onTrackStart','onTrackEnd','onDonation','onRewardRedeemed','onPointsRedeem']);
+  assert.deepEqual(consoleSdk.getHookNames(), ['onChatMessage','onTrackRequested','onTrackStart','onTrackEnd','onDonation','onRewardRedeemed','onPointsRedeem']);
 });
 test('Panel handshake: pre-init cannot emit; duplicate init invalidates', async () => {
   const { sdk, sent, errors, init, port } = makePanel();
@@ -150,7 +148,7 @@ const credential = 'sharpybot_' + '0'.repeat(64);
 const reply = value => Response.json(value);
 test('Bot uses only dedicated fixed connector and exact assignment contract', async () => {
   const requests=[];
-  const client=botSdk.bot.connect({botId:'demo-bot',credential,fetch:async(url,init)=>{
+  const client=botSdk.connect({botId:'demo-bot',credential,fetch:async(url,init)=>{
     requests.push({url,init});
     return reply({botId:'demo-bot',pollAfterMs:30000,channels:[{channel:'sample',config:{commandPrefix:'!',minRepetitions:5}}]});
   }});
@@ -161,14 +159,14 @@ test('Bot uses only dedicated fixed connector and exact assignment contract', as
   assert.equal(JSON.stringify(client).includes(credential),false);
 });
 test('Bot rejects different identity, bad assignment, reserved connector identity', async () => {
-  assert.throws(()=>botSdk.bot.connect({botId:'sharpy-sniffer',credential}));
-  assert.throws(()=>botSdk.bot.connect({botId:'demo-bot',credential:'bad'}));
-  const client=botSdk.bot.connect({botId:'demo-bot',credential,fetch:async()=>reply({botId:'other-bot',pollAfterMs:30000,channels:[]})});
+  assert.throws(()=>botSdk.connect({botId:'sharpy-sniffer',credential}));
+  assert.throws(()=>botSdk.connect({botId:'demo-bot',credential:'bad'}));
+  const client=botSdk.connect({botId:'demo-bot',credential,fetch:async()=>reply({botId:'other-bot',pollAfterMs:30000,channels:[]})});
   await assert.rejects(client.getAssignments(),/invalid_bot_assignments/);
 });
 test('Bot event and presence only exact validated requests and checked acknowledgements', async () => {
   const requests=[];
-  const client=botSdk.bot.connect({botId:'demo-bot',credential,fetch:async(url,init)=>{
+  const client=botSdk.connect({botId:'demo-bot',credential,fetch:async(url,init)=>{
     requests.push([url,JSON.parse(init.body)]);
     return reply(url.endsWith('/presence')?{ok:true,channels:1}:{ok:true});
   }});
@@ -181,21 +179,21 @@ test('Bot event and presence only exact validated requests and checked acknowled
   assert.deepEqual(requests[1][1],{channels:['sample']});
 });
 test('Bot provider errors do not leak credentials or trigger retry', async () => {
-  let count=0; const client=botSdk.bot.connect({botId:'demo-bot',credential,fetch:async()=>{ count++; throw new Error(credential); }});
+  let count=0; const client=botSdk.connect({botId:'demo-bot',credential,fetch:async()=>{ count++; throw new Error(credential); }});
   await assert.rejects(client.getAssignments(),/^Error: bot_connector_failed$/); assert.equal(count,1);
 });
 test('Tricks config rejects remote hosts and invalid token/port', () => {
   const cfg={version:1,port:12345,token:'0'.repeat(64)};
-  const preview = tricksSdk.tricks.connect(cfg);
+  const preview = tricksSdk.connect(cfg);
   assert.deepEqual(preview.getSupportedEvents(), ['game.started','game.ended','game.achievement']);
-  assert.throws(() => tricksSdk.tricks.connect({...cfg,host:'remote.test'}), /invalid_game_preview_config/);
-  assert.throws(() => tricksSdk.tricks.connect({...cfg,port:0}), /invalid_game_preview_config/);
+  assert.throws(() => tricksSdk.connect({...cfg,host:'remote.test'}), /invalid_game_preview_config/);
+  assert.throws(() => tricksSdk.connect({...cfg,port:0}), /invalid_game_preview_config/);
   preview.close();
 });
 test('Tricks sends only existing diagnostic event envelope to loopback', async () => {
   const cfg={version:1,port:12345,token:'0'.repeat(64)};
   const calls=[]; let now=0;
-  const client=tricksSdk.tricks.connect(cfg,{now:()=>now,fetch:async(url,init)=>{calls.push([url,JSON.parse(init.body),init.redirect]);return new Response(null,{status:204});}});
+  const client=tricksSdk.connect(cfg,{now:()=>now,fetch:async(url,init)=>{calls.push([url,JSON.parse(init.body),init.redirect]);return new Response(null,{status:204});}});
   assert.equal(await client.reportEvent('game.started'),true);
   assert.equal(await client.reportEvent('game.ended'),false);
   now=1000; assert.equal(await client.reportEvent('game.achievement'),true);
@@ -205,7 +203,7 @@ test('Tricks sends only existing diagnostic event envelope to loopback', async (
 });
 test('Tricks failure consumes sequence/interval, no automatic retry', async () => {
   const seq=[]; let now=0;
-  const client=tricksSdk.tricks.connect({version:1,port:12345,token:'0'.repeat(64)}, {now:()=>now,fetch:async(_url,init)=>{seq.push(JSON.parse(init.body).sequence);throw new Error('offline');}});
+  const client=tricksSdk.connect({version:1,port:12345,token:'0'.repeat(64)}, {now:()=>now,fetch:async(_url,init)=>{seq.push(JSON.parse(init.body).sequence);throw new Error('offline');}});
   assert.equal(await client.reportEvent('game.started'),false);
   assert.equal(await client.reportEvent('game.ended'),false);
   now=1000; assert.equal(await client.reportEvent('game.ended'),false); assert.deepEqual(seq,[1,2]);
@@ -225,7 +223,7 @@ test('Tricks actual Node HTTP transport sends the bounded envelope without brows
   try {
     const {port}=server.address();
     const token='0'.repeat(64);
-    const client=tricksSdk.tricks.connect({version:1,port,token});
+    const client=tricksSdk.connect({version:1,port,token});
     assert.equal(await client.reportEvent('game.started'),true);
     assert.equal(seen.length,1);
     assert.equal(seen[0].url,'/sdk/v1/events');
@@ -237,26 +235,23 @@ test('Tricks actual Node HTTP transport sends the bounded envelope without brows
   } finally { await new Promise(resolve=>server.close(resolve)); }
 });
 
-test('lowercase browser and Node namespaces expose only appropriate services, no legacy factories', async () => {
-  const root=await import('@sharpichka/sdk');
-  assert.equal(root.sharpy.activities, activitySdk.activities);
-  assert.equal(root.sharpy.runtime, consoleSdk.runtime);
-  assert.equal(root.sharpy.panels, panelSdk.panels);
-  assert.deepEqual(Object.keys(root.sharpy).sort(), ['achievements','activities','panels','permissions','player','queue','runtime','state','version']);
-  assert.deepEqual(Object.keys(nodeSdk).sort(), ['achievements','bot','permissions','player','queue','state','tricks']);
-  assert.equal(nodeSdk.bot,botSdk.bot); assert.equal(nodeSdk.tricks,tricksSdk.tricks);
-  for (const [module, name] of [
-    [root,'Sharpy'], [root,'copyJson'],[root,'createBotClient'],[root,'createGamePreview'],
-    [await import('@sharpichka/sdk/activities'),'Activities'],
-    [await import('@sharpichka/sdk/activities'),'parseActivityManifest'],
-    [await import('@sharpichka/sdk/console'),'Console'], [await import('@sharpichka/sdk/console'),'defineConsoleScript'],
-    [await import('@sharpichka/sdk/panels'),'Panels'], [await import('@sharpichka/sdk/panels'),'createPanelSdk'],
-    [await import('@sharpichka/sdk/bot'),'SharpyBot'], [await import('@sharpichka/sdk/bot'),'createBotClient'],
-    [await import('@sharpichka/sdk/tricks'),'SharpyTricks'], [await import('@sharpichka/sdk/tricks'),'createGamePreview'],
-  ]) assert.equal(Object.hasOwn(module,name), false);
+test('each public service is a frozen default subpath, with no aggregate or legacy alias', async () => {
+  for (const specifier of ['@sharpichka/sdk','@sharpichka/sdk/node']) {
+    await assert.rejects(import(specifier), error => error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED');
+  }
+  for (const name of ['activities','console','panels','bot','tricks','permissions','queue','player','state','achievements','activity-worker']) {
+    const module=await import('@sharpichka/sdk/'+name);
+    assert.ok(Object.isFrozen(module.default),name);
+    assert.equal(Object.hasOwn(module,'sharpy'),false,name);
+    assert.equal(Object.hasOwn(module,name),false,name);
+  }
+  for(const [name,method] of [['activities','newActivity'],['console','newScript'],['panels','connect'],['bot','connect'],['tricks','connect'],['permissions','create'],['queue','create'],['player','create'],['state','createScheduler'],['achievements','newAchievement'],['activity-worker','createApp']]){
+    assert.equal(typeof (await import('@sharpichka/sdk/'+name)).default[method],'function');
+  }
+  assert.equal(Object.hasOwn(await import('@sharpichka/sdk/types'),'default'),false);
 });
 test('fluent activity builder serializes the exact same wire shape; no mutating source', () => {
-  const builder=sharpy.activities.newActivity(manifest.id)
+  const builder=activitySdk.newActivity(manifest.id)
     .setName(manifest.name).setDescription(manifest.description)
     .setEntrypoint(manifest.entrypoint).setViews(manifest.views)
     .setImmersiveViews(manifest.immersiveViews).setScopes(manifest.scopes)
@@ -270,7 +265,7 @@ test('fluent activity builder serializes the exact same wire shape; no mutating 
   builder.setPermanent(); assert.deepEqual(builder.build().getAvailability(),{kind:'permanent'});
   assert.equal(activity.getAvailability().kind,'seasonal');
   for (const id of ['sbr', 'all']) {
-    assert.equal(sharpy.activities.newActivity(id).setName(manifest.name)
+    assert.equal(activitySdk.newActivity(id).setName(manifest.name)
       .setDescription(manifest.description).setEntrypoint(manifest.entrypoint).build().getId(), id);
   }
 });
@@ -279,8 +274,8 @@ test('Panel fluent builder renders identical protocol using callback-provided ap
   const {sdk,receive,init,sent}=makePanel({onInit(context,app){
     appFromInit=app;
     assert.equal(app.getContext(),context);
-    assert.equal(app.render(sharpy.panels.newStack().addHeading('Welcome').addNode(
-      sharpy.panels.newRow().addText('Tap').addButton('start','Start')
+    assert.equal(app.render(panelSdk.newStack().addHeading('Welcome').addNode(
+      panelSdk.newRow().addText('Tap').addButton('start','Start')
     )),app);
   }});
   assert.equal(sdk.getContext(),null);init();
@@ -293,16 +288,16 @@ test('Panel fluent builder renders identical protocol using callback-provided ap
   sdk.close();assert.equal(sdk.getContext(),null);
 });
 test('server-only class private fields cannot be serialized or enumerated', async () => {
-  const bot=botSdk.bot.connect({botId:'demo-bot',credential,fetch:async()=>reply({ok:true})});
+  const bot=botSdk.connect({botId:'demo-bot',credential,fetch:async()=>reply({ok:true})});
   assert.deepEqual(Object.keys(bot),[]);assert.equal(JSON.stringify(bot),'{}');
   assert.equal(bot.getId(),'demo-bot');
-  const games=tricksSdk.tricks.connect({version:1,port:12345,token:'0'.repeat(64)}, {fetch:async()=>new Response(null,{status:204})});
+  const games=tricksSdk.connect({version:1,port:12345,token:'0'.repeat(64)}, {fetch:async()=>new Response(null,{status:204})});
   assert.deepEqual(Object.keys(games),[]);assert.equal(JSON.stringify(games),'{}');
   assert.equal(await games.reportStarted(),true);games.close();
 });
 test('Console API has the 26 exact scoped bindings, hook listeners and no legacy namespaces', () => {
-  const bindings=consoleSdk.runtime.getSandboxBindings();
-  const declaration=consoleSdk.runtime.getSandboxDeclarations();
+  const bindings=consoleSdk.getSandboxBindings();
+  const declaration=consoleSdk.getSandboxDeclarations();
   const bySource=new Map(bindings.map(item=>[item.source,item.path]));
   assert.equal(bySource.size,26);
   assert.deepEqual(bySource.get('queue'),['queue']);
@@ -313,50 +308,57 @@ test('Console API has the 26 exact scoped bindings, hook listeners and no legacy
   for (const forbidden of ['serviceActor','getService','registerService','services','window','constructor','fetch','process','api','wait']) {
     assert.equal(bySource.has(forbidden), false);
   }
-  for(const path of bySource.values()) assert(declaration.includes('readonly '+path.at(-1)+':'));
-  assert.match(declaration,/declare const sharpy: \{/);
-  assert.match(declaration,/readonly storage: \{\s+readonly local: Kv;/);
-  assert.match(declaration,/readonly runtime: \{/);
-  assert.match(declaration,/readonly points: Points;/);
-  for(const hook of consoleSdk.runtime.getHookNames()) assert(declaration.includes('readonly '+hook+': HookListener<"'+hook+'">'));
+  for(const path of bySource.values()) assert(path.length===1 ? declaration.includes('declare module "@sharpichka/sdk/'+path[0]+'"') : declaration.includes('readonly '+path.at(-1)+':'));
+  assert(!declaration.includes('declare const sharpy'));
+  assert.match(declaration,/declare module "@sharpichka\/sdk\/queue" \{\s+const value: Queue;/);
+  assert.match(declaration,/declare module "@sharpichka\/sdk\/storage" \{\s+const value: \{\s+readonly local: Kv;/);
+  assert.match(declaration,/declare module "@sharpichka\/sdk\/runtime" \{/);
+  assert.match(declaration,/declare module "@sharpichka\/sdk\/points" \{\s+const value: Points;/);
+  for(const hook of consoleSdk.getHookNames()) assert(declaration.includes('readonly '+hook+': HookListener<"'+hook+'">'));
   assert.match(declaration,/addListener\(callback: HookCallback<K>\): void;/);
   assert.match(declaration,/removeListener\(callback: HookCallback<K>\): void;/);
   assert.match(declaration,/hasListener\(callback: HookCallback<K>\): boolean;/);
   const ambientValues=[...declaration.matchAll(/^declare (?:const|let|var|function) ([A-Za-z_$][\w$]*)/gm)].map(match=>match[1]);
-  assert.deepEqual(ambientValues,['sharpy']);
+  assert.deepEqual(ambientValues,[]);
+  const modules=consoleSdk.getSandboxModules();
+  assert.equal(modules.length,21);
+  assert.deepEqual(new Set(modules.map(item=>item.path[0])),new Set(bindings.map(item=>item.path[0])));
+  for(const entry of modules) assert.equal(entry.specifier,'@sharpichka/sdk/'+entry.path[0]);
+  modules[0].path.push('forbidden');modules.length=0;
+  assert.equal(consoleSdk.getSandboxModules().length,21);
   assert(!/readonly \w+: typeof /m.test(declaration));
   bindings[0].path.push('forbidden'); bindings.length=0;
-  assert.equal(consoleSdk.runtime.getSandboxBindings().length,26);
-  assert.deepEqual(consoleSdk.runtime.getSandboxBindings()[0].path,['track']);
+  assert.equal(consoleSdk.getSandboxBindings().length,26);
+  assert.deepEqual(consoleSdk.getSandboxBindings()[0].path,['track']);
 });
 test('capability manifest validates actual panel scopes, network and heights without issuing grants', () => {
   const data={permissions:[scope],runtime:{network:{images:[],media:[],http:[{url:'https://example.test/',methods:['GET']}]},panelHeights:{list:360,grid:560}}};
-  assert.deepEqual(sharpy.panels.validateCapabilities(data),{...data,sensitiveRationales:[]});
-  assert.equal(sharpy.panels.validateCapabilities({...data,permissions:['users:email:read']}),null);
-  assert.equal(sharpy.panels.validateCapabilities({...data,runtime:{...data.runtime,panelHeights:{list:100,grid:560}}}),null);
-  assert.equal(sharpy.panels.validateCapabilities({...data,permissions:[scope,scope]}),null);
-  assert.equal(sharpy.panels.validateCapabilities({...data,grant:'approved'}),null);
+  assert.deepEqual(panelSdk.validateCapabilities(data),{...data,sensitiveRationales:[]});
+  assert.equal(panelSdk.validateCapabilities({...data,permissions:['users:email:read']}),null);
+  assert.equal(panelSdk.validateCapabilities({...data,runtime:{...data.runtime,panelHeights:{list:100,grid:560}}}),null);
+  assert.equal(panelSdk.validateCapabilities({...data,permissions:[scope,scope]}),null);
+  assert.equal(panelSdk.validateCapabilities({...data,grant:'approved'}),null);
 });
 test('sensitive manifest requires exact explanation; network forbidden; validated manifest is defensive copy', () => {
   const sensitiveScope='blog:drafts:count:read';
   const base={permissions:[sensitiveScope],runtime:{network:{images:[],media:[],http:[]},panelHeights:{list:360,grid:360}}};
-  assert.equal(sharpy.panels.validateCapabilities(base),null);
+  assert.equal(panelSdk.validateCapabilities(base),null);
   const explained={...base,sensitiveRationales:[{scope:sensitiveScope,reason:'Count drafts',where:'Owner panel'}]};
-  const parsed=sharpy.panels.validateCapabilities(explained);
+  const parsed=panelSdk.validateCapabilities(explained);
   assert.deepEqual(parsed,explained); parsed.runtime.panelHeights.list=400;
   assert.equal(explained.runtime.panelHeights.list,360);
-  assert.equal(sharpy.panels.validateCapabilities({...explained,runtime:{...base.runtime,network:{images:['https://example.test/'],media:[],http:[]}}}),null);
-  assert.equal(sharpy.panels.validateCapabilities({...explained,sensitiveRationales:[{scope:sensitiveScope,reason:' ',where:'Owner panel'}]}),null);
+  assert.equal(panelSdk.validateCapabilities({...explained,runtime:{...base.runtime,network:{images:['https://example.test/'],media:[],http:[]}}}),null);
+  assert.equal(panelSdk.validateCapabilities({...explained,sensitiveRationales:[{scope:sensitiveScope,reason:' ',where:'Owner panel'}]}),null);
 });
 
 test('activities network allowlist is optional, exact and copied', () => {
-  const absent = activitySdk.activities.openManifest(manifest);
+  const absent = activitySdk.openManifest(manifest);
   assert.deepEqual(absent.toJSON(), manifest);
   assert.deepEqual(absent.getNetwork(), {images:[],media:[],http:[]});
   const empty = {images:[],media:[],http:[]};
-  assert.deepEqual(activitySdk.activities.openManifest({...manifest,network:empty}).toJSON().network, empty);
+  assert.deepEqual(activitySdk.openManifest({...manifest,network:empty}).toJSON().network, empty);
   const allow = {images:['https://example.com/image.png'],media:['https://example.com/file.mp4'],http:[{url:'https://example.com/api',methods:['GET','POST']}]};
-  const activity = activitySdk.activities.openManifest({...manifest,network:allow});
+  const activity = activitySdk.openManifest({...manifest,network:allow});
   allow.images.length = 0;
   const clone = activity.getNetwork();
   clone.http[0].methods.length = 0;
@@ -368,8 +370,8 @@ test('activities network allowlist is optional, exact and copied', () => {
     {...empty,http:[{url:'https://example.com/api',methods:['DELETE']}]},
     {...empty,images:Array.from({length:21},(_,i)=>'https://example.com/'+i)},
     {...empty,images:Array(1)}, {...empty,http:[{url:'https://example.com/api',methods:Array(1)}]},
-  ]) assert.equal(activitySdk.activities.tryOpenManifest({...manifest,network}),null);
-  const builder = activitySdk.activities.newActivity('demo-net').setName(manifest.name).setDescription(manifest.description)
+  ]) assert.equal(activitySdk.tryOpenManifest({...manifest,network}),null);
+  const builder = activitySdk.newActivity('demo-net').setName(manifest.name).setDescription(manifest.description)
     .setEntrypoint(manifest.entrypoint).setNetwork(empty);
   assert.deepEqual(builder.build().getNetwork(),empty);
   assert.equal(Object.hasOwn(builder.clearNetwork().build().toJSON(),'network'),false);

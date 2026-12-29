@@ -741,7 +741,7 @@ declare interface Bot {
   sendWebhook(webhookUrl: string, payloadOrMessage: any): Promise<any>;
 }
 
-// These are type declarations only. All runtime capabilities are under sharpy.
+// These are type declarations only. Runtime capabilities are explicit virtual default imports.
 
 /** [EN] Open suggestion board API. [RU] API открытых досок предложки. */
 interface Suggestions {

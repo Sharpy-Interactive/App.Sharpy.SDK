@@ -2,7 +2,7 @@
 
 [← Documentation home](Home.md) · [Русский](../ru/Bot.md)
 
-`sharpy.bot` is a Node-only client for the existing external bot marketplace connector. It cannot send Twitch messages, impersonate users, create credentials, access internal Sniffer APIs, or administer channels. Your bot integration is responsible for its own authorized platform connection.
+`botSdk` is a Node-only client for the existing external bot marketplace connector. It cannot send Twitch messages, impersonate users, create credentials, access internal Sniffer APIs, or administer channels. Your bot integration is responsible for its own authorized platform connection.
 
 ### Setup
 
@@ -12,9 +12,9 @@
 4. Poll active assignments at the interval returned by the server, and join only the approved channels using your own authorized platform API.
 
 ```ts
-import { sharpy } from '@sharpichka/sdk/bot';
+import botSdk from '@sharpichka/sdk/bot';
 
-const bot = sharpy.bot.connect({
+const bot = botSdk.connect({
   botId: process.env.SHARPY_BOT_ID ?? '',
   credential: process.env.SHARPY_BOT_CREDENTIAL ?? '',
 });

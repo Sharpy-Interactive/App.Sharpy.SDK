@@ -2,17 +2,13 @@
 
 [← Documentation home](Home.md) · [Русский](../ru/Reference.md)
 
-All public service entry points use lowercase `sharpy` namespaces. The application-facing SDK uses lowercase namespaces. The three host modules also export named factory functions and types for adapters. Types and internal parsing helpers are not alternative execution routes.
-
-## Browser root
-
-`sharpy` (frozen object): `version` (protocol string), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`, `permissions`, `queue`, `player`. Independent browser-safe module imports expose the same service under their own lowercase `sharpy` object. Bot and Tricks have separate Node-only package entry points or the `@sharpichka/sdk/node` aggregate.
+Independent subpaths export their default service, along with named types and primitives where applicable. No root aggregate exists. Bot and Tricks are Node-only. Shared types are available via `@sharpichka/sdk/types`; use `@sharpichka/sdk/activity-worker` for worker lifecycle. Hosted Console virtual imports are distinct from npm entry points. All paths below use the `@sharpichka/sdk/` prefix.
 
 ## Activities
 
 | Object | Method | Return |
 | --- | --- | --- |
-| sharpy.activities | getManifestPath() | string |
+| activities | getManifestPath() | string |
 | | openManifest(input: unknown) | Activity |
 | | tryOpenManifest(input: unknown) | Activity or null |
 | | newActivity(id: string) | ActivityBuilder |
@@ -36,7 +32,7 @@ All public service entry points use lowercase `sharpy` namespaces. The applicati
 
 | Object | Method | Return |
 | --- | --- | --- |
-| sharpy.runtime | getHookNames() | readonly LowCodeHookName[] |
+| runtime | getHookNames() | readonly LowCodeHookName[] |
 | | getSandboxBindings() | readonly ConsoleSandboxBinding[] |
 | | getSandboxDeclarations() | string (editor declarations) |
 | | newScript(callback) | ConsoleScript<R> |
@@ -50,7 +46,7 @@ Hosted script `sharpy` and per-run listener namespaces are separate from tooling
 
 | Object | Method | Return |
 | --- | --- | --- |
-| sharpy.panels | connect(transport, options) | PanelApp |
+| panels | connect(transport, options) | PanelApp |
 | | newStack(), newRow() | PanelViewBuilder |
 | | getScopes(), getSensitiveScopes() | readonly scope arrays |
 | | validateCapabilities(input) | PanelCapabilityManifest or null (metadata only) |
@@ -70,7 +66,7 @@ Hosted script `sharpy` and per-run listener namespaces are separate from tooling
 
 | Object/method | Return |
 | --- | --- |
-| sharpy.bot.connect(BotOptions) | BotClient (bot ID and dedicated credential) |
+| botSdk.connect(BotOptions) | BotClient (bot ID and dedicated credential) |
 | BotClient.getId() | string |
 | getEventKinds() | readonly BotEventKind[] |
 | getAssignments() | Promise<BotAssignments> |
@@ -83,7 +79,7 @@ Hosted script `sharpy` and per-run listener namespaces are separate from tooling
 
 | Object/method | Return |
 | --- | --- |
-| sharpy.tricks.connect(config, options?) | TricksClient bound to temporary local config |
+| tricksSdk.connect(config, options?) | TricksClient bound to temporary local config |
 | TricksClient.getSupportedEvents() | readonly GameEvent[] |
 | reportStarted(), reportEnded(), reportAchievement() | Promise<boolean> |
 | reportEvent(GameEvent) | Promise<boolean> |
@@ -98,19 +94,19 @@ New in package 0.2.0. These modules are pure mechanisms, not remote APIs. Import
 ### Permission policy
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
+import permissions from '@sharpichka/sdk/permissions';
 
 const evidence = { author: true, suspended: false }; // trusted server snapshot
-const sameResource = sharpy.permissions.matchesScope(
+const sameResource = permissions.matchesScope(
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
 );
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['team.author', 'team.suspended'],
   grants: { publish: ['team.author'] },
 });
 const roles = sameResource
-  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  ? permissions.bindRoles('team', ['author', 'suspended'], evidence)
   : {};
 const result = policy.explain('publish', roles, { not: 'team.suspended' });
 // { allowed: true, reason: 'granted' }
@@ -131,15 +127,15 @@ Rules take a role name or a nonempty `{all: [...]}`, `{any: [...]}`, or `{not: r
 ### Queue and player: typed host adapters
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
 
 function bindHost<Track, Requester, Order, Owner>(
   resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
   resolvePlayer: () => PlayerBackend,
 ) {
-  const queue = sharpy.queue.create(resolveQueue);
-  const player = sharpy.player.create(resolvePlayer);
+  const queue = queueSdk.create(resolveQueue);
+  const player = playerSdk.create(resolvePlayer);
   return { queue, player };
 }
 ```
@@ -155,7 +151,7 @@ The resolver runs lazily on each operation, allowing the host to maintain its ow
 | `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Host clearing/duplicate policy |
 | `shuffle()`, `playNow(track)` | Request host operations |
 
-`sharpy.queue.createLocal({read, clear, notify})` provides `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` for a host-owned local queue. Invalid indices do nothing, snapshots preserve the track references, and mutations notify listeners. This is not a persistence or network API.
+`queueSdk.createLocal({read, clear, notify})` provides `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` for a host-owned local queue. Invalid indices do nothing, snapshots preserve the track references, and mutations notify listeners. This is not a persistence or network API.
 
 | Player method | Operation |
 | --- | --- |
@@ -163,4 +159,4 @@ The resolver runs lazily on each operation, allowing the host to maintain its ow
 | `deleteFromHistory(id?)`, `clearHistory()` | Host history operations |
 | `hasPreviousTrack()`, `previous({force}?)` | Query and request backward navigation |
 
-Subpaths expose named `permissions`, `queue` and `player` exports; the browser root and Node aggregate expose all three in `sharpy`. The real hosted Console script has its own bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.
+Import defaults from `@sharpichka/sdk/permissions`, `@sharpichka/sdk/queue` and `@sharpichka/sdk/player`. The real hosted Console has a separate bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.

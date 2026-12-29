@@ -8,19 +8,19 @@ New in package 0.2.0. These modules are pure mechanisms, not remote APIs. Import
 ### Permission policy
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
+import permissions from '@sharpichka/sdk/permissions';
 
 const evidence = { author: true, suspended: false }; // trusted server snapshot
-const sameResource = sharpy.permissions.matchesScope(
+const sameResource = permissions.matchesScope(
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
 );
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['team.author', 'team.suspended'],
   grants: { publish: ['team.author'] },
 });
 const roles = sameResource
-  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  ? permissions.bindRoles('team', ['author', 'suspended'], evidence)
   : {};
 const result = policy.explain('publish', roles, { not: 'team.suspended' });
 // { allowed: true, reason: 'granted' }
@@ -41,15 +41,15 @@ Rules take a role name or a nonempty `{all: [...]}`, `{any: [...]}`, or `{not: r
 ### Queue and player: typed host adapters
 
 ```ts
-import { sharpy } from '@sharpichka/sdk';
-import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
 
 function bindHost<Track, Requester, Order, Owner>(
   resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
   resolvePlayer: () => PlayerBackend,
 ) {
-  const queue = sharpy.queue.create(resolveQueue);
-  const player = sharpy.player.create(resolvePlayer);
+  const queue = queueSdk.create(resolveQueue);
+  const player = playerSdk.create(resolvePlayer);
   return { queue, player };
 }
 ```
@@ -65,7 +65,7 @@ The resolver runs lazily on each operation, allowing the host to maintain its ow
 | `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Host clearing/duplicate policy |
 | `shuffle()`, `playNow(track)` | Request host operations |
 
-`sharpy.queue.createLocal({read, clear, notify})` provides `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` for a host-owned local queue. Invalid indices do nothing, snapshots preserve the track references, and mutations notify listeners. This is not a persistence or network API.
+`queueSdk.createLocal({read, clear, notify})` provides `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` for a host-owned local queue. Invalid indices do nothing, snapshots preserve the track references, and mutations notify listeners. This is not a persistence or network API.
 
 | Player method | Operation |
 | --- | --- |
@@ -73,6 +73,6 @@ The resolver runs lazily on each operation, allowing the host to maintain its ow
 | `deleteFromHistory(id?)`, `clearHistory()` | Host history operations |
 | `hasPreviousTrack()`, `previous({force}?)` | Query and request backward navigation |
 
-Subpaths expose named `permissions`, `queue` and `player` exports; the browser root and Node aggregate expose all three in `sharpy`. The real hosted Console script has its own bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.
+Import defaults from `@sharpichka/sdk/permissions`, `@sharpichka/sdk/queue` and `@sharpichka/sdk/player`. The real hosted Console has a separate bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.
 
 For the decorator API in 0.3.0, see [Permission guards](Permission-guards.md).

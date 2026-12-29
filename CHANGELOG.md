@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- Breaking: replace root and Node aggregate imports and named service aliases with independent default subpath imports.
+- Add independent activity-worker and shared type subpaths; preserve Node-only bot/tricks exports.
+- Console tooling exposes exact virtual module bindings and ambient default-import declarations, without global SDK values.
+- Keep existing protocol version, trusted host authorization and wire contracts intact.
+
 ## 0.6.0
 
 - Require activity manifest schema 2 with explicit guest/account launch scopes, sensitive-scope justifications and effective guest capability filtering. Historical reviewed v1 is read-only metadata compatibility.

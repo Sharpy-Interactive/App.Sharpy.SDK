@@ -287,7 +287,10 @@ const CONSOLE_SANDBOX_TYPES = {
 } as const;
 export type ConsoleSandboxSource = keyof typeof CONSOLE_SANDBOX_TYPES;
 export type ConsoleSandboxBinding = { readonly source: ConsoleSandboxSource; readonly path: readonly string[] };
+/** Virtual module names are resolved only by a trusted hosted Console interpreter. */
+export type ConsoleSandboxModule = { readonly specifier: string; readonly path: readonly string[] };
 const CONSOLE_SANDBOX_SOURCES = Object.keys(CONSOLE_SANDBOX_TYPES) as ConsoleSandboxSource[];
+const CONSOLE_SANDBOX_ROOTS = [...new Set(CONSOLE_SANDBOX_SOURCES.map(source => CONSOLE_SANDBOX_TYPES[source][1][0]))];
 
 function declarationLines(prefix: readonly string[] = [], level = 1): string[] {
   const groups = new Set<string>();
@@ -311,6 +314,14 @@ function declarationLines(prefix: readonly string[] = [], level = 1): string[] {
   }
   return lines;
 }
+function moduleDeclaration(root: string): string {
+  const direct = CONSOLE_SANDBOX_SOURCES.find(source => {
+    const path = CONSOLE_SANDBOX_TYPES[source][1];
+    return path.length === 1 && path[0] === root;
+  });
+  const type = direct ? CONSOLE_SANDBOX_TYPES[direct][0] : '{\n' + declarationLines([root], 2).join('\n') + '\n  }';
+  return 'declare module "@sharpichka/sdk/' + root + '" {\n  const value: ' + type + ';\n  export default value;\n}';
+}
 const SANDBOX_DECLARATIONS = DOMAIN_DTS +
   '\n/** Per-run hook listener. Registration never persists beyond this script run. */\n' +
   'type HookCallback<K extends keyof HookEventMap> = (event: Extract<HookEvent, { name: K }>) => unknown | Promise<unknown>;\n' +
@@ -318,11 +329,14 @@ const SANDBOX_DECLARATIONS = DOMAIN_DTS +
   '  addListener(callback: HookCallback<K>): void;\n' +
   '  removeListener(callback: HookCallback<K>): void;\n' +
   '  hasListener(callback: HookCallback<K>): boolean;\n}\n' +
-  'declare const sharpy: {\n' + declarationLines().join('\n') + '\n};\n';
+  CONSOLE_SANDBOX_ROOTS.map(moduleDeclaration).join('\n') + '\n';
 
 export class RuntimeService {
   getSandboxBindings(): readonly ConsoleSandboxBinding[] {
     return CONSOLE_SANDBOX_SOURCES.map(source => ({ source, path: [...CONSOLE_SANDBOX_TYPES[source][1]] }));
+  }
+  getSandboxModules(): readonly ConsoleSandboxModule[] {
+    return CONSOLE_SANDBOX_ROOTS.map(root => ({ specifier: '@sharpichka/sdk/' + root, path: [root] }));
   }
   getSandboxDeclarations(): string { return SANDBOX_DECLARATIONS; }
 
@@ -331,4 +345,4 @@ export class RuntimeService {
     return new ConsoleScript(script);
   }
 }
-export const sharpy = Object.freeze({ runtime: Object.freeze(new RuntimeService()) });
+export default Object.freeze(new RuntimeService());

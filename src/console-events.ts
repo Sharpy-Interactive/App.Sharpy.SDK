@@ -4,7 +4,7 @@
  * A hook is a `*.bot.js` script named after the event it handles, e.g.
  * `onChatMessage.bot.js` or `hooks/onTrackStart.bot.js`. When the event
  * happens in the streamer's own player, every matching script runs once with
- * the read-only `sharpy.runtime.event` ({ name, time, data }) next to the usual
+ * the read-only `runtime.event` ({ name, time, data }) next to the usual
  * wrapped capabilities on `sharpy` (bot, queue, player, user...).
  */
 

@@ -1,16 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sharpy, parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage, isActivityAvailable } from '@sharpichka/sdk/activities';
-import { sharpy as root } from '@sharpichka/sdk';
-
-const worker = sharpy.activities.worker;
+import worker, { parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage } from '@sharpichka/sdk/activity-worker';
+import activities, { isActivityAvailable } from '@sharpichka/sdk/activities';
 const init = {kind:'init',context:{activityId:'demo',view:'overview'}};
 const press = id => ({kind:'event',id,action:'press'});
 const flush = () => Promise.resolve();
 const transport = () => { const sent=[];const port={onmessage:null,postMessage:data=>sent.push(data)};return {port,sent,receive:data=>port.onmessage?.({data})}; };
 
 test('portable package marker and generic eligibility have no platform reservation', () => {
-  assert.equal(root.activities.worker,worker);
+  assert.equal(activities.worker,undefined);
   assert.deepEqual(worker.runtime,{kind:'hosted-worker-v1'});
   assert.equal(parseActivityWorkerRuntime(worker.runtime),worker.runtime);
   assert(Object.isFrozen(worker.runtime));

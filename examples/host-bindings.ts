@@ -1,16 +1,17 @@
-import { sharpy } from '@sharpichka/sdk';
-import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+import permissions from '@sharpichka/sdk/permissions';
+import queueSdk, { type QueueBackend } from '@sharpichka/sdk/queue';
+import playerSdk, { type PlayerBackend } from '@sharpichka/sdk/player';
 
-const policy = sharpy.permissions.create({
+const policy = permissions.create({
   roles: ['team.author', 'team.suspended'],
   grants: { publish: ['team.author'] },
 });
-const sameResource = sharpy.permissions.matchesScope(
+const sameResource = permissions.matchesScope(
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
   { subjectId: 'demo-user', ownerId: 'demo-owner' },
 );
 const roles = sameResource
-  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], { author: true, suspended: false })
+  ? permissions.bindRoles('team', ['author', 'suspended'], { author: true, suspended: false })
   : {};
 export const decision = policy.explain('publish', roles, { not: 'team.suspended' });
 
@@ -19,7 +20,7 @@ export function bindHost<Track, Requester, Order, Owner>(
   resolvePlayer: () => PlayerBackend,
 ) {
   return {
-    queue: sharpy.queue.create(resolveQueue),
-    player: sharpy.player.create(resolvePlayer),
+    queue: queueSdk.create(resolveQueue),
+    player: playerSdk.create(resolvePlayer),
   };
 }

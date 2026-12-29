@@ -1,12 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { state } from '../dist/runtime-state.js';
-import { sharpy } from '../dist/index.js';
-import { sharpy as node } from '../dist/node.js';
+import state from '@sharpichka/sdk/state';
 
-test('runtime state is exposed through equivalent explicit browser and Node namespaces', () => {
-  assert.equal(sharpy.state, state);
-  assert.equal(node.state, state);
+test('runtime state is exposed through its explicit default module', () => {
+  assert(Object.isFrozen(state));
   assert.deepEqual(Object.keys(state).sort(), [
     'createCooldownStore', 'createDeadlineScheduler', 'createRateLimiter', 'createScheduler', 'createVoteStore',
   ]);

@@ -154,4 +154,6 @@ export function createLocalQueue<Track>(state: { read(): Track[]; clear(): void;
 }
 
 /** Host-binding factories; not a transport or an authorization credential. */
-export const queue = Object.freeze({ create: createQueue, createLocal: createLocalQueue });
+const queue = Object.freeze({ create: createQueue, createLocal: createLocalQueue });
+
+export default queue;
