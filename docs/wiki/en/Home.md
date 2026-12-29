@@ -26,6 +26,6 @@ The SDK provides typed, object-oriented developer interfaces and reusable host m
 
 ## Status and boundaries
 
-Package version 0.5.0; manifest/protocol version 1. The source repository, wiki and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under MIT. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.
+Package version 0.6.0; activity manifest schema 2; transport protocol stays 1. The source repository, wiki and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under MIT. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.
 
 Use [tested examples](../../../examples/) as a starting point. Only the host grants capabilities. Bot and Tricks entry points are Node-only; external activity imports are metadata-only until independently approved execution support exists.

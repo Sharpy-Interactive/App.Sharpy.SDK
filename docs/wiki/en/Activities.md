@@ -15,7 +15,7 @@ const activity = sharpy.activities.newActivity('winter-puzzle')
   .setEntrypoint('dist/activity.js')
   .setViews(['overview', 'game'])
   .setImmersiveViews(['game'])
-  .setRequiresAccount(true)
+  .setScopes(['activity:launch:account'])
   .setPermanent()
   .build();
 
@@ -27,11 +27,11 @@ Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclu
 
 `sharpy.activities.openManifest(input)` validates or throws `invalid_activity_manifest`. `tryOpenManifest(input)` returns null for an invalid manifest and is convenient for forms. `activity.toJSON()` returns a defensive copy; mutating it won't alter the Activity.
 
-### Manifest v1
+### Manifest v2
 
 | Field | Constraints |
 | --- | --- |
-| `schemaVersion` | Numeric literal 1 |
+| `schemaVersion` | Numeric literal 2 |
 | `sdkVersion` | String literal "1" |
 | `id` | Lowercase ASCII slug, starts with a letter, length 1–64; reserved IDs are host policy |
 | `name` | Four nonempty strings ru/en/uk/be, ≤100 chars each |
@@ -39,7 +39,9 @@ Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclu
 | `entrypoint` | Relative JS/ESM path, ≤240 chars, ≤8 components, terminal .js/.mjs; no URL, traversal, escapes or query |
 | `views` | 1–32 unique IDs, `overview` mandatory |
 | `immersiveViews` | Optional unique subset of `views` |
-| `requiresAccount` | Boolean |
+| `scopes` | Unique ActivityScope array, one or both launch modes; personal scopes require account launch |
+| `scopeJustifications` | Exact requested sensitive-scope → plain trimmed nonempty explanation, ≤500 characters; omitted without sensitive scopes |
+| `achievements` | Optional 1–100 unique immutable reviewed definitions; requires `achievements:definitions:create:activity` |
 | `network` | Optional reviewed exact URL allowlist (same as Panels) |
 | `availability` | `{kind:'permanent'}` or `{kind:'seasonal',startsAt,endsAt}` with real canonical UTC timestamps and start < end |
 
@@ -58,11 +60,11 @@ Native first-party developers may consult the `NativeActivityViewProps` declarat
 
 ### Network declaration (0.4.0)
 
-`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` declares a proposed allowlist for review; `clearNetwork()` removes it. Omission defaults to deny and is omitted from v1 JSON, so legacy manifests remain unchanged. `getNetwork()` returns a defensive copy, including empty lists when absent. Same exact canonical HTTPS, no credentials/fragments, unique URLs, at most 20 per category and GET/POST only, as Panels. Declaration grants no network access; imported activities remain metadata-only until separately admitted by a reviewed host. Host isolation, content policy, URL validation and broker authorization are mandatory.
+`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` declares a proposed allowlist for review; `clearNetwork()` removes it. Omission defaults to deny; the optional field is omitted from v2 JSON. `getNetwork()` returns a defensive copy, including empty lists when absent. Same exact canonical HTTPS, no credentials/fragments, unique URLs, at most 20 per category and GET/POST only, as Panels. Declaration grants no network access; imported activities remain metadata-only until separately admitted by a reviewed host. Host isolation, content policy, URL validation and broker authorization are mandatory.
 
 ### Hosted worker SDK v1 (0.5.0)
 
-The reviewed package inventory `sharpy.activity.package.json` may declare `runtime: sharpy.activities.worker.runtime` (exactly `{kind:'hosted-worker-v1'}`). The legacy activity manifest v1 does not change and does not declare runtime. The host decides whether to admit the immutable artifact; SDK validation does not execute it or grant permission. Bundle to a single classic worker script without runtime imports, DOM, network, identity or entitlement APIs.
+The reviewed package inventory `sharpy.activity.package.json` may declare `runtime: sharpy.activities.worker.runtime` (exactly `{kind:'hosted-worker-v1'}`). The activity manifest v2 does not declare runtime; it declares requested launch and achievement scopes. The host decides whether to admit the immutable artifact; SDK validation does not execute it or grant permission. Bundle to a single classic worker script without runtime imports, DOM, network, identity or entitlement APIs.
 
 ```ts
 import { sharpy, type ActivityWorkerTransport } from '@sharpichka/sdk/activities';
@@ -83,3 +85,29 @@ worker.createApp(port, {
 - Worker → host: `{kind:'render',view}` only. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules, no image/media or fetch/scope. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
 - `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No capability for account data or grants. Network declarations on metadata are not callable on this path.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` are validation primitives; host must enforce isolation, limits, review, immutable digest, lease and authorization independently. `isActivityAvailable(manifest, account, now?)` is generic UTC eligibility only. Product-specific reserved IDs and visibility belong to the private host catalog, not the public SDK.
+
+### Scope model (manifest v2)
+
+```ts
+const activity = sharpy.activities.newActivity('scoreboard')
+  .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
+  .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
+  .setEntrypoint('dist/activity.js')
+  .setScopes(['activity:launch:guest', 'activity:launch:account',
+    'achievements:definitions:read:activity', 'achievements:progress:read:self',
+    'achievements:progress:write:self'])
+  .setScopeJustifications({
+    'achievements:progress:write:self':'Record server-verified completed rounds.',
+  }).build();
+console.log(activity.getEffectiveScopes('guest')); // guest launch + public definition read
+```
+
+Declare one or both independent launch scopes. Guests may read public achievement definitions in the activity namespace, but not account identity or progress. Account-only capabilities require an account launch; every such capability is removed in guest mode, even from a dual-mode declaration. A signed-in viewer can explicitly choose guest mode if the host offers it. The SDK helper is a declaration-based upper bound: the host must verify mode/session, the reviewed immutable manifest, current consent and grants independently. Sensitive justification is exact requested sensitive keys, plain nonempty trimmed text (1–500 chars), no control/bidi characters; omit the map without sensitive scopes. See [Achievements](Achievements.md) for all scopes.
+
+`requiresAccount` is no longer accepted by the v2 builder or new manifest parser. `readReviewedLegacyManifest(input)` is only a metadata reader for a host that has independently verified a previously reviewed immutable v1 record; it returns its v1 shape without granting scopes. New versions require v2 and review. The hosted worker protocol has no account identity, achievement writes or arbitrary broker commands.
+
+### Declarative achievement metadata
+
+A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). Build metadata with `setAchievements([sharpy.achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Complete a verified run.').counter(1).icon('assets/first-run.webp').build()])`. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
+
+The host binds every definition to the stable activity/achievement ID and verifies existing progression rule kind/target when accepting new repository versions. Only the reviewed version may update title, description or icon for existing holders; progress and awards may not be reset by a metadata update or removal/reintroduction of a definition. There is no edit, archive, or delete SDK operation.

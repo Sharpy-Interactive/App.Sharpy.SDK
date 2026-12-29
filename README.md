@@ -5,7 +5,7 @@ One repository with independent, object-oriented TypeScript SDKs. Inspired by We
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
 | `@sharpichka/sdk` | `sharpy` | Browser-safe services and host bindings: activities, runtime, panels, permissions, queue, player, state, achievements |
-| `@sharpichka/sdk/activities` | `sharpy.activities`, Activity builder | Strict v1 Git manifest validation and UTC eligibility |
+| `@sharpichka/sdk/activities` | `sharpy.activities`, Activity builder | Strict v2 scoped Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `sharpy.runtime`, ConsoleScript | Existing low-code domain context and seven hook contracts |
 | `@sharpichka/sdk/panels` | `sharpy.panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
 | `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
@@ -32,21 +32,22 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.5.0 for the hosted worker adapter and achievements SDK.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.6.0 for manifest v2 and scoped achievements.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.5.0
+npm install --save-exact @sharpichka/sdk@0.6.0
 ```
 
-Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
+Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, choose a reviewed immutable Git commit:
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#b8d8a68e46ebb6351577e4f537946b0b50436dda'
+SDK_COMMIT="replace-with-reviewed-commit-sha"
+npm install --save-exact "git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#$SDK_COMMIT"
 ```
 
-The pinned Git source contains the same runtime mechanisms as package 0.5.0.
+The source workflow can be used to test a reviewed commit; use the npm version above for released packages.
 
 ## Reusable runtime state and permission guards (0.3.0)
 
@@ -78,7 +79,7 @@ const activity = sharpy.activities.newActivity('winter-puzzle')
   .setEntrypoint('dist/activity.js')
   .setViews(['overview', 'game'])
   .setImmersiveViews(['game'])
-  .setRequiresAccount(true)
+  .setScopes(['activity:launch:account'])
   .setSeasonal('2026-12-01T00:00:00Z', '2027-01-15T00:00:00Z')
   .build();
 
@@ -90,7 +91,9 @@ const manifest = JSON.stringify(activity, null, 2);
 
 Save the JSON as `sharpy.activity.json` in the repository root. Read existing JSON using `sharpy.activities.openManifest(json)` (throws on invalid data) or `sharpy.activities.tryOpenManifest(json)` (returns null). Obtain an independent serializable copy using `activity.toJSON()`. See the [complete file](examples/sharpy.activity.json) and [TypeScript example](examples/activity.ts).
 
-Manifest schema and SDK protocol remain v1. All four locales (ru, en, uk, be), exact SDK version, relative JS/ESM entrypoint, one to 32 unique views including `overview`, optional subset of immersive views, account requirements and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
+Activity manifest schema is v2; the SDK protocol version remains "1". All four locales (ru, en, uk, be), exact SDK version, relative JS/ESM entrypoint, one to 32 unique views including `overview`, optional subset of immersive views, an explicit launch scope and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
+
+Declare `activity:launch:guest`, `activity:launch:account`, or both. Personal/progress and mutation scopes require account launch; guest mode retains only guest launch and public definition reads. The exact `scopeJustifications` map explains requested sensitive scopes. Host checks review, consent and current authorization independently. Historical v1 records may be inspected only with the explicit reviewed legacy metadata reader, never submitted as new packages.
 
 Creating an Activity does not resolve Git URLs, fetch branches, install dependencies, execute arbitrary imports, or read account data. Steel Ball Run remains a trusted native activity. Only the host may resolve a reviewed immutable Git revision and eventually admit isolated code; importing metadata is not activation. Native host view props are type declarations, **not** a bridge exposing owner identity to third-party activities.
 
@@ -226,10 +229,10 @@ still owns authorization, admission checks, persistence and playback. The
 `sharpy.queue.createLocal(state)` factory is reserved for a host that owns the
 live queue store.
 
-## Achievements
+## Achievements (0.6.0)
 
-Define immutable catalogs with localized metadata and counter/threshold progress. Use `catalog.read(adapter)` for capability-bound reads and `catalog.connectHost(adapter)` only from trusted host code. Permissions, authoritative events, progress transactions and idempotent unlocking belong to the host. See [English](docs/wiki/en/Achievements.md) and [Russian](docs/wiki/ru/Achievements.md) documentation.
+Define immutable catalogs with localized metadata and counter/threshold progress. Use `catalog.read(adapter)` for trusted catalog reads. New integrations use `sharpy.achievements.connectHost(adapter)` with a server-bound namespace, effective scope checks, reviewed definition revisions, self/authorized subjects, idempotent writes and explicit verified evidence for unlock/grant/revoke. Never expose the trusted host adapter to an imported worker. Permissions, authoritative events, progress transactions and idempotent unlocking belong to the host. See [English](docs/wiki/en/Achievements.md) and [Russian](docs/wiki/ru/Achievements.md) documentation.
 
 ## Hosted activity worker (0.5.0)
 
-`sharpy.activities.worker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the legacy activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).
+`sharpy.activities.worker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).

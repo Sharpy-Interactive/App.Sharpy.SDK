@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "winter-puzzle",
   "name": {"ru":"Зимняя головоломка","en":"Winter puzzle","uk":"Зимова головоломка","be":"Зімовая галаваломка"},
   "description": {"ru":"Демонстрационный манифест","en":"Example manifest","uk":"Демонстраційний маніфест","be":"Дэманстрацыйны маніфест"},
@@ -7,6 +7,6 @@
   "entrypoint": "dist/activity.js",
   "views": ["overview","game"],
   "immersiveViews": ["game"],
-  "requiresAccount": true,
+  "scopes": ["activity:launch:account"],
   "availability": {"kind":"seasonal","startsAt":"2026-12-01T00:00:00Z","endsAt":"2027-01-15T00:00:00Z"}
 }

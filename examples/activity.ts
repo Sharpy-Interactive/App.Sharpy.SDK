@@ -6,7 +6,7 @@ export const winterPuzzle = sharpy.activities.newActivity('winter-puzzle')
   .setEntrypoint('dist/activity.js')
   .setViews(['overview', 'game'])
   .setImmersiveViews(['game'])
-  .setRequiresAccount(true)
+  .setScopes(['activity:launch:account'])
   .setSeasonal('2026-12-01T00:00:00Z', '2027-01-15T00:00:00Z')
   .build();
 

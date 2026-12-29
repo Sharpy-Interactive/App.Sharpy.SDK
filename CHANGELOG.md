@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Require activity manifest schema 2 with explicit guest/account launch scopes, sensitive-scope justifications and effective guest capability filtering. Historical reviewed v1 is read-only metadata compatibility.
+- Add canonical granular achievement scopes and a typed server-bound definition/progress/award facade, reviewed repository metadata revisions and operation idempotency contracts, opaque subject authorization and server receipt requirements.
+- No new worker command grants identity, network or achievement capabilities; all authorization and persistence remain host-owned.
+
 ## 0.5.0
 
 - Add independent hosted activity worker v1 adapter, declarative bounded render tree, exact host messages and immutable package runtime marker.

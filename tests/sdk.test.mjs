@@ -259,7 +259,7 @@ test('fluent activity builder serializes the exact same wire shape; no mutating 
   const builder=sharpy.activities.newActivity(manifest.id)
     .setName(manifest.name).setDescription(manifest.description)
     .setEntrypoint(manifest.entrypoint).setViews(manifest.views)
-    .setImmersiveViews(manifest.immersiveViews).setRequiresAccount(manifest.requiresAccount)
+    .setImmersiveViews(manifest.immersiveViews).setScopes(manifest.scopes)
     .setSeasonal(manifest.availability.startsAt,manifest.availability.endsAt);
   const activity=builder.build();
   assert(activity instanceof Activity);
@@ -373,4 +373,29 @@ test('activities network allowlist is optional, exact and copied', () => {
     .setEntrypoint(manifest.entrypoint).setNetwork(empty);
   assert.deepEqual(builder.build().getNetwork(),empty);
   assert.equal(Object.hasOwn(builder.clearNetwork().build().toJSON(),'network'),false);
+});
+
+test('Panel all-public achievement definitions paginate; profile-selected progress is distinct and bounded', async () => {
+  const definitionScope='achievements:definitions:read:all', progressScope='achievements:progress:read:profile';
+  const { sdk, init, sent, receive }=makePanel({permissions:[definitionScope,progressScope]}); init();
+  await assert.rejects(sdk.getData('achievements:progress:read:self'),/panel_scope_denied/);
+  await assert.rejects(sdk.getData(progressScope,{cursor:'cursor'}),/invalid/);
+  for(const cursor of ['', '../private', 'x'.repeat(129)]) await assert.rejects(sdk.getData(definitionScope,{cursor}),/invalid/);
+  const defs=sdk.getData(definitionScope,{cursor:'achievement-1'});
+  assert.deepEqual(sent[0],{kind:'scope',id:'sdk-1',scope:definitionScope,cursor:'achievement-1'});
+  const data={items:[{id:'achievement-2',title:'Second',description:'Public metadata'}],nextCursor:'achievement-2'};
+  receive({kind:'response',id:'sdk-1',ok:true,result:{scope:definitionScope,data}});
+  assert.deepEqual(await defs,data);
+  const progress=sdk.getData(progressScope);
+  assert.deepEqual(sent[1],{kind:'scope',id:'sdk-2',scope:progressScope});
+  const visible={items:[{id:'achievement-2',unlockedAt:'2026-01-01T00:00:00.000Z'}]};
+  receive({kind:'response',id:'sdk-2',ok:true,result:{scope:progressScope,data:visible}});
+  assert.deepEqual(await progress,visible);
+  for(const bad of [{...data,accountId:'private'},{...data,items:[{...data.items[0],secret:true}]},{...data,items:[data.items[0],data.items[0]]},{...data,nextCursor:'../../private'}]){
+    const pending=sdk.getData(definitionScope); const id=sent.at(-1).id;
+    receive({kind:'response',id,ok:true,result:{scope:definitionScope,data:bad}}); await assert.rejects(pending,/invalid_panel_response/);
+  }
+  const pending=sdk.getData(progressScope);
+  receive({kind:'response',id:sent.at(-1).id,ok:true,result:{scope:progressScope,data:{items:[{id:'achievement-2',unlockedAt:'yesterday'}]}}});
+  await assert.rejects(pending,/invalid_panel_response/); sdk.close();
 });

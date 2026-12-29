@@ -2,7 +2,7 @@
 export const PANEL_CONTEXT_SCOPES = ['profile:public:read', 'ui:theme:read', 'ui:locale:read'] as const;
 export const PUBLIC_BROKER_SCOPES = [
   'profile:connected-platforms:read', 'playlists:public:count:read',
-  'achievements:showcase:count:read', 'cards:showcase:count:read',
+  'achievements:showcase:count:read', 'achievements:definitions:read:all', 'achievements:progress:read:profile', 'cards:showcase:count:read',
   'blog:posts:public:count:read', 'blog:posts:public:titles:read', 'catalog:extensions:public:read',
 ] as const;
 export const SENSITIVE_BROKER_SCOPES = ['playlists:owner:count:read', 'blog:drafts:count:read'] as const;

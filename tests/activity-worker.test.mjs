@@ -15,7 +15,7 @@ test('portable package marker and generic eligibility have no platform reservati
   assert.equal(parseActivityWorkerRuntime(worker.runtime),worker.runtime);
   assert(Object.isFrozen(worker.runtime));
   for (const value of [null,{kind:'native'},{kind:'hosted-worker-v1',extra:true}]) assert.equal(parseActivityWorkerRuntime(value),null);
-  const manifest={requiresAccount:true,availability:{kind:'seasonal',startsAt:'2026-01-01T00:00:00Z',endsAt:'2026-02-01T00:00:00Z'}};
+  const manifest={scopes:['activity:launch:account'],availability:{kind:'seasonal',startsAt:'2026-01-01T00:00:00Z',endsAt:'2026-02-01T00:00:00Z'}};
   assert.equal(isActivityAvailable(manifest,true,Date.parse(manifest.availability.startsAt)),true);
   assert.equal(isActivityAvailable(manifest,false,Date.parse(manifest.availability.startsAt)),false);
   assert.equal(isActivityAvailable(manifest,true,Date.parse(manifest.availability.endsAt)),false);

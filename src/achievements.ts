@@ -1,5 +1,12 @@
+import { ACHIEVEMENT_SCOPES, isAchievementScope, type AchievementScope } from './activity-scopes.js';
 import { boundedText, exact, isSlug, LOCALES, record, utcTime, type Locale } from './core.js';
 
+/** Inert relative image asset names from a reviewed package, not arbitrary URLs. */
+export function isActivityAchievementIcon(input: unknown): input is string {
+  return typeof input === 'string' && input.length <= 240 && input.split('/').length <= 8 &&
+    /^(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.(?:png|jpe?g|webp)$/i.test(input) &&
+    !/\s/.test(input);
+}
 /** Display strings are plain text. English is the required fallback. */
 export type AchievementText = string | Readonly<{ en: string } & Partial<Record<Exclude<Locale, 'en'>, string>>>;
 export type AchievementProgress = Readonly<{ kind: 'counter' | 'threshold'; target: number }>;
@@ -7,7 +14,7 @@ export interface AchievementDefinition<Id extends string = string> {
   readonly id: Id;
   readonly title: AchievementText;
   readonly description: AchievementText;
-  /** A host-resolved asset slug, never an executable or remote URL. */
+  /** A host-resolved asset slug or inert package-relative image path; no remote URL. */
   readonly icon?: string;
   readonly hidden?: boolean;
   readonly progress: AchievementProgress;
@@ -34,7 +41,7 @@ export interface AchievementHostAdapter<Id extends string = string> extends Achi
 }
 
 export class AchievementCapabilityError extends Error {
-  constructor(public readonly capability: 'setProgress' | 'increment' | 'unlock') {
+  constructor(public readonly capability: 'setProgress' | 'increment' | 'unlock' | AchievementScope) {
     super('achievement_capability_unavailable');
     this.name = 'AchievementCapabilityError';
   }
@@ -72,7 +79,7 @@ function progressDefinition(value: unknown): AchievementProgress {
 export function defineAchievement<const Id extends string>(definition: AchievementDefinition<Id>): AchievementDefinition<Id> {
   const item = record(definition);
   if (!item || !exact(item, ['id', 'title', 'description', 'progress'], ['icon', 'hidden']) || !isSlug(item['id']) ||
-    (Object.hasOwn(item, 'icon') && !isSlug(item['icon'])) ||
+    (Object.hasOwn(item, 'icon') && !isSlug(item['icon']) && !isActivityAchievementIcon(item['icon'])) ||
     (Object.hasOwn(item, 'hidden') && typeof item['hidden'] !== 'boolean')) throw new TypeError('invalid_achievement_definition');
   return Object.freeze({
     id: definition.id,
@@ -82,6 +89,15 @@ export function defineAchievement<const Id extends string>(definition: Achieveme
     ...(definition.icon !== undefined ? { icon: definition.icon } : {}),
     ...(definition.hidden !== undefined ? { hidden: definition.hidden } : {}),
   });
+}
+
+export function defineActivityAchievement<const Id extends string>(definition: AchievementDefinition<Id>): AchievementDefinition<Id> {
+  const validated = defineAchievement(definition);
+  const canonicalText = (value: AchievementText): boolean => typeof value === 'string'
+    ? value === value.trim() : Object.values(value).every(item => item === item.trim());
+  if (!canonicalText(definition.title) || !canonicalText(definition.description)) throw new TypeError('invalid_achievement_text');
+  if (validated.icon !== undefined && !isActivityAchievementIcon(validated.icon)) throw new TypeError('invalid_activity_achievement_icon');
+  return validated;
 }
 
 export class AchievementBuilder<Id extends string> {
@@ -98,7 +114,7 @@ export class AchievementBuilder<Id extends string> {
   counter(target: number): this { this.rule = progressDefinition({ kind: 'counter', target }); return this; }
   threshold(target: number): this { this.rule = progressDefinition({ kind: 'threshold', target }); return this; }
   icon(value: string): this {
-    if (!isSlug(value)) throw new TypeError('invalid_achievement_icon');
+    if (!isSlug(value) && !isActivityAchievementIcon(value)) throw new TypeError('invalid_achievement_icon');
     this.asset = value;
     return this;
   }
@@ -186,10 +202,170 @@ export function createAchievementCatalog<const Id extends string>(definitions: r
   return Object.freeze({ getDefinition, list: () => list, read, connectHost });
 }
 
+/** A server-bound namespace is implicit. Never accept a raw account ID;
+ * cross-user access uses a host-issued opaque authorization reference. */
+export type AchievementSubject = Readonly<{ kind: 'self' } | { kind: 'authorized'; reference: string }>;
+export interface VersionedAchievementDefinition<Id extends string = string> {
+  readonly definition: AchievementDefinition<Id>;
+  readonly revision: number;
+}
+export interface AchievementDefinitionPage {
+  readonly items: readonly VersionedAchievementDefinition[];
+  readonly nextCursor: string | null;
+}
+export interface AchievementAuthorityEvidence {
+  /** Opaque host-issued receipt, independently verified against current
+   * namespace, subject, operation, rule and server-side evidence. */
+  readonly receipt: string;
+}
+export interface ScopedAchievementHostAdapter {
+  /** Trusted adapter's current effective grants, NOT a developer manifest.
+   * Authorization must also be rechecked atomically by every host operation. */
+  effectiveScopes(): readonly AchievementScope[];
+  getDefinition?(id: string): Promise<VersionedAchievementDefinition>;
+  listDefinitions?(limit: number, cursor: string | null): Promise<AchievementDefinitionPage>;
+  createDefinition?(definition: AchievementDefinition, operationId: string): Promise<VersionedAchievementDefinition>;
+  getState?(id: string, subject: AchievementSubject): Promise<AchievementState>;
+  setProgress?(id: string, subject: AchievementSubject, value: number, operationId: string): Promise<AchievementState>;
+  increment?(id: string, subject: AchievementSubject, amount: number, operationId: string): Promise<AchievementState>;
+  unlock?(id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string): Promise<AchievementState>;
+  grant?(id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string): Promise<AchievementState>;
+  revoke?(id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string): Promise<AchievementState>;
+}
+
+function checkedId(value: unknown): string {
+  if (!isSlug(value)) throw new TypeError('invalid_achievement_id');
+  return value;
+}
+function checkedRevision(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new RangeError('invalid_achievement_revision');
+  return value;
+}
+function checkedReference(value: unknown): string {
+  if (typeof value !== 'string' || value.length < 1 || value.length > 512 || !/^[a-zA-Z0-9._:-]+$/.test(value)) {
+    throw new TypeError('invalid_achievement_reference');
+  }
+  return value;
+}
+function checkedSubject(value: unknown): AchievementSubject {
+  const subject = record(value);
+  if (subject?.['kind'] === 'self' && exact(subject, ['kind'])) return Object.freeze({ kind: 'self' });
+  if (subject?.['kind'] === 'authorized' && exact(subject, ['kind', 'reference'])) {
+    return Object.freeze({ kind: 'authorized', reference: checkedReference(subject['reference']) });
+  }
+  throw new TypeError('invalid_achievement_subject');
+}
+function checkedEvidence(value: unknown): AchievementAuthorityEvidence {
+  const evidence = record(value);
+  if (!evidence || !exact(evidence, ['receipt'])) throw new TypeError('invalid_achievement_evidence');
+  return Object.freeze({ receipt: checkedReference(evidence['receipt']) });
+}
+function checkedScopedDefinition(value: unknown, id?: string): VersionedAchievementDefinition {
+  const item = record(value);
+  if (!item || !exact(item, ['definition', 'revision'])) {
+    throw new TypeError('invalid_achievement_definition_state');
+  }
+  const definition = defineActivityAchievement(item['definition'] as AchievementDefinition);
+  if (id !== undefined && definition.id !== id) throw new TypeError('invalid_achievement_definition_id');
+  return Object.freeze({ definition, revision: checkedRevision(item['revision']) });
+}
+function checkedScopedProgress(value: unknown, increment = false): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > Number.MAX_SAFE_INTEGER ||
+      (increment && value <= 0)) throw new RangeError('invalid_achievement_progress');
+  return value;
+}
+function checkedScopedState(value: unknown): AchievementState {
+  // Host enforces the stored definition's counter/threshold rule and target.
+  // Never return definition metadata or arbitrary identity fields through a progress API.
+  const item = record(value);
+  if (!item || !exact(item, ['progress', 'unlocked', 'unlockedAt']) || typeof item['unlocked'] !== 'boolean' ||
+      (item['unlocked'] ? !utcTime(item['unlockedAt']) : item['unlockedAt'] !== null)) throw new TypeError('invalid_achievement_state');
+  return Object.freeze({ progress: checkedScopedProgress(item['progress']), unlocked: item['unlocked'], unlockedAt: item['unlockedAt'] as string | null });
+}
+
+/** Server-facing client. Binding an adapter does not authorize or persist
+ * anything. Imported workers must never receive this trusted adapter.
+ * Every write is idempotent by operationId. Updated metadata comes only
+ * from new reviewed repository versions, resolved by the host using the
+ * stable activity namespace and definition ID. No edit/archive/delete RPC. */
+export function connectScopedAchievementHost(adapter: ScopedAchievementHostAdapter) {
+  if (typeof adapter?.effectiveScopes !== 'function') throw new TypeError('achievement_scoped_adapter_required');
+  function authorize(scope: AchievementScope): void {
+    const scopes = adapter.effectiveScopes();
+    if (!Array.isArray(scopes) || !Array.from(scopes).every(isAchievementScope) ||
+        new Set(scopes).size !== scopes.length || !scopes.includes(scope)) throw new AchievementCapabilityError(scope);
+  }
+  function missing(scope: AchievementScope): never { throw new AchievementCapabilityError(scope); }
+  function progressScope(subject: AchievementSubject, write: boolean): AchievementScope {
+    return write ? subject.kind === 'self' ? 'achievements:progress:write:self' : 'achievements:progress:write:authorized'
+      : subject.kind === 'self' ? 'achievements:progress:read:self' : 'achievements:progress:read:authorized';
+  }
+  async function getDefinition(id: string): Promise<VersionedAchievementDefinition> {
+    const scope = 'achievements:definitions:read:activity';
+    authorize(scope); const checked = checkedId(id);
+    return checkedScopedDefinition(await (adapter.getDefinition ? adapter.getDefinition(checked) : missing(scope)), checked);
+  }
+  async function listDefinitions(limit = 50, cursor: string | null = null): Promise<AchievementDefinitionPage> {
+    const scope = 'achievements:definitions:read:activity';
+    authorize(scope);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new RangeError('invalid_achievement_limit');
+    const page = record(await (adapter.listDefinitions ? adapter.listDefinitions(limit, cursor === null ? null : checkedReference(cursor)) : missing(scope)));
+    if (!page || !exact(page, ['items', 'nextCursor']) || !Array.isArray(page['items']) || page['items'].length > limit) {
+      throw new TypeError('invalid_achievement_page');
+    }
+    const items = Array.from(page['items']).map(item => checkedScopedDefinition(item));
+    if (new Set(items.map(item => item.definition.id)).size !== items.length) throw new TypeError('duplicate_achievement_id');
+    return Object.freeze({ items: Object.freeze(items), nextCursor: page['nextCursor'] === null ? null : checkedReference(page['nextCursor']) });
+  }
+  async function createDefinition(definition: AchievementDefinition, operationId: string): Promise<VersionedAchievementDefinition> {
+    const scope = 'achievements:definitions:create:activity';
+    authorize(scope); const checked = defineActivityAchievement(definition);
+    return checkedScopedDefinition(await (adapter.createDefinition ? adapter.createDefinition(checked, checkedOperationId(operationId)) : missing(scope)), checked.id);
+  }
+  async function getState(id: string, subject: AchievementSubject = { kind: 'self' }): Promise<AchievementState> {
+    const target = checkedSubject(subject), scope = progressScope(target, false);
+    authorize(scope);
+    return checkedScopedState(await (adapter.getState ? adapter.getState(checkedId(id), target) : missing(scope)));
+  }
+  async function setProgress(id: string, subject: AchievementSubject, value: number, operationId: string): Promise<AchievementState> {
+    const target = checkedSubject(subject), scope = progressScope(target, true);
+    authorize(scope);
+    return checkedScopedState(await (adapter.setProgress ? adapter.setProgress(checkedId(id), target, checkedScopedProgress(value), checkedOperationId(operationId)) : missing(scope)));
+  }
+  async function increment(id: string, subject: AchievementSubject, amount: number, operationId: string): Promise<AchievementState> {
+    const target = checkedSubject(subject), scope = progressScope(target, true);
+    authorize(scope);
+    return checkedScopedState(await (adapter.increment ? adapter.increment(checkedId(id), target, checkedScopedProgress(amount, true), checkedOperationId(operationId)) : missing(scope)));
+  }
+  async function changeAward(scope: 'achievements:unlock' | 'achievements:grant' | 'achievements:revoke',
+    method: 'unlock' | 'grant' | 'revoke', id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string): Promise<AchievementState> {
+    const target = checkedSubject(subject);
+    authorize(scope);
+    // Award authority does not imply access to another person's progress.
+    if (target.kind === 'authorized') authorize('achievements:progress:write:authorized');
+    const action = adapter[method];
+    if (!action) return missing(scope);
+    const state = checkedScopedState(await action.call(adapter, checkedId(id), target, checkedEvidence(evidence), checkedOperationId(operationId)));
+    if (state.unlocked !== (method !== 'revoke')) throw new TypeError('invalid_achievement_award_result');
+    return state;
+  }
+  return Object.freeze({ getDefinition, listDefinitions, createDefinition, getState,
+    setProgress, increment,
+    unlock: (id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string) => changeAward('achievements:unlock', 'unlock', id, subject, evidence, operationId),
+    grant: (id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string) => changeAward('achievements:grant', 'grant', id, subject, evidence, operationId),
+    revoke: (id: string, subject: AchievementSubject, evidence: AchievementAuthorityEvidence, operationId: string) => changeAward('achievements:revoke', 'revoke', id, subject, evidence, operationId),
+  });
+}
+
 export const achievements = Object.freeze({
   define: defineAchievement,
   newAchievement: <const Id extends string>(id: Id) => new AchievementBuilder(id),
   catalog: createAchievementCatalog,
   localize: localizeAchievementText,
+  scopes: ACHIEVEMENT_SCOPES,
+  connectHost: connectScopedAchievementHost,
 });
 export const sharpy = Object.freeze({ achievements });
+
+export { ACHIEVEMENT_SCOPES } from './activity-scopes.js';
+export type { AchievementScope } from './activity-scopes.js';

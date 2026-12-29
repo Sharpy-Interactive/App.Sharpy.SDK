@@ -87,3 +87,7 @@ Images/media must use exact URLs declared in their own network arrays. The host 
 - The host responds with `kind:'response'`, ID, success and bounded result or denial.
 - Late or duplicate replies are ignored. `close()` detaches the callback and rejects pending requests.
 - The host owns session revocation, visibility policy, lease renewal, package validation and Worker termination. SDK close is not an authoritative revocation or host-side security action.
+
+### Public achievement reads (0.6.0)
+
+`await app.getData('achievements:definitions:read:all', {cursor})` requests a bounded page of public visible published platform achievement definitions, returning `{items:[{id,title,description}],nextCursor:string|null}` (omit options on the first page; at most 50 items). `await app.getData('achievements:progress:read:profile')` returns `{items:[{id,unlockedAt}]}` containing only public profile-selected earned achievements, not the user's full private inventory. Each is a separate reviewed panel scope; neither can be declared in an activity manifest. No user ID, hidden achievement, media URL, private progress or mutation is returned.

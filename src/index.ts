@@ -15,7 +15,7 @@ export const sharpy = Object.freeze({ permissions, queue, player, state, achieve
   panels: panelsSdk.panels,
   version: SDK_VERSION,
 });
-export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, ActivityAvailability, ActivityNetwork } from './activities.js';
+export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, ActivityAvailability, ActivityNetwork, ActivityAchievementDefinition, ReviewedLegacyActivityManifest, ActivityScope, ActivityLaunchMode, ActivityLaunchScope, ActivityScopeJustifications, SensitiveActivityScope } from './activities.js';
 export type { RuntimeService, ConsoleScript, ConsoleContext } from './console.js';
 export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOptions, PanelCapabilityManifest } from './panels.js';
 export type { Locale, LocalizedText, Json } from './core.js';
@@ -29,6 +29,6 @@ export type { PlayerBackend } from './player.js';
 export type { Clock, CooldownOptions, CooldownStore, VoteOptions, VoteResult, VoteStore, RateLimiterOptions, RateLimiter, SchedulerOptions, Scheduler, TimerHost, ScheduledJobInfo, DeadlineSchedulerOptions, DeadlineScheduler, ScheduleTick } from './runtime-state.js';
 
 export { AchievementCapabilityError, AchievementBuilder } from './achievements.js';
-export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementHostAdapter } from './achievements.js';
+export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementHostAdapter, AchievementScope, AchievementSubject, VersionedAchievementDefinition, AchievementDefinitionPage, AchievementAuthorityEvidence, ScopedAchievementHostAdapter } from './achievements.js';
 
 export type { ActivityWorkerRuntime, ActivityNode, ActivityWorkerContext, ActivityHostMessage, ActivityWorkerMessage, ActivityWorkerTransport, ActivityWorkerOptions } from './activity-worker.js';

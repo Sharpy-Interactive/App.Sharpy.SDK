@@ -1,6 +1,6 @@
 import { copyJson, exact, boundedText, record } from './core.js';
 import { BROKER_SCOPES, PANEL_SCOPES, SENSITIVE_BROKER_SCOPES, type BrokerScope, type PanelContextScope, type SensitiveRationale } from './panel-scopes.js';
-import { parseRuntimeNetwork, parseWorkerMessage, runtimeHttpResponse, runtimeScopeResponse, allowedRuntimeRequest, type RuntimeNetwork, type RuntimeNode } from './panel-wire.js';
+import { isPanelAchievementCursor, parseRuntimeNetwork, parseWorkerMessage, runtimeHttpResponse, runtimeScopeResponse, allowedRuntimeRequest, type RuntimeNetwork, type RuntimeNode } from './panel-wire.js';
 export type { BrokerScope, PanelContextScope, SensitiveScope, SensitiveRationale } from './panel-scopes.js';
 export type { RuntimeNetwork, RuntimeNode } from './panel-wire.js';
 
@@ -18,6 +18,8 @@ export interface ScopeResults {
   'profile:connected-platforms:read': { platforms: ('twitch' | 'kick' | 'discord' | 'vk')[] };
   'playlists:public:count:read': { count: number };
   'achievements:showcase:count:read': { count: number };
+  'achievements:definitions:read:all': { items: { id: string; title: string; description: string }[]; nextCursor: string | null };
+  'achievements:progress:read:profile': { items: { id: string; unlockedAt: string | null }[] };
   'cards:showcase:count:read': { count: number };
   'blog:posts:public:count:read': { count: number };
   'blog:posts:public:titles:read': { items: { title: string }[] };
@@ -177,9 +179,16 @@ export class PanelApp {
     return this;
   }
 
-  getData<K extends BrokerScope>(scope: K): Promise<ScopeResults[K]> {
+  getData<K extends BrokerScope>(scope: K, ...options: K extends 'achievements:definitions:read:all' ? [options?: { cursor?: string }] : []): Promise<ScopeResults[K]> {
     if (!BROKER_SCOPES.includes(scope) || !this.hasDeclaredScope(scope)) return Promise.reject(new Error('panel_scope_denied'));
-    return this.#send({ kind: 'scope', scope }, scope) as Promise<ScopeResults[K]>;
+    const raw = options[0];
+    const page = raw === undefined ? undefined : record(raw);
+    if (options.length > 1 || (options.length && scope !== 'achievements:definitions:read:all') ||
+        (raw !== undefined && (!page || !exact(page, [], ['cursor']) || (Object.hasOwn(page, 'cursor') && !isPanelAchievementCursor(page['cursor']))))) {
+      return Promise.reject(new Error('panel_scope_request_invalid'));
+    }
+    const cursor = page?.['cursor'];
+    return this.#send({ kind: 'scope', scope, ...(typeof cursor === 'string' ? { cursor } : {}) }, scope) as Promise<ScopeResults[K]>;
   }
 
   requestHttp(url: string, method: 'GET' | 'POST' = 'GET', body?: string): Promise<{ mime: 'application/json' | 'text/plain'; text: string }> {

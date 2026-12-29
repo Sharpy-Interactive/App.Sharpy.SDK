@@ -38,23 +38,24 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` в Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` для проверяемых метаданных |
 
-Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона фиксируют точную версию SDK в lockfile. Для каталогов достижений и деклараций сети активностей установите 0.4.0 явно. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
+Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона фиксируют точную версию SDK в lockfile. Для манифеста v2 и скоупов достижений установите 0.6.0 явно. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
 
 ### 3. Установка в свой репозиторий
 
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.4.0
+npm install --save-exact @sharpichka/sdk@0.6.0
 ```
 
 Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#b8d8a68e46ebb6351577e4f537946b0b50436dda'
+SDK_COMMIT="replace-with-reviewed-commit-sha"
+npm install --save-exact "git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#$SDK_COMMIT"
 ```
 
-Оба способа установки предоставляют один и тот же API SDK.
+Указывайте точный проверенный коммит; для опубликованной версии используйте npm.
 
 Для работы над самим SDK:
 
@@ -122,7 +123,7 @@ const activity = sharpy.activities.newActivity('winter-puzzle')
   .setEntrypoint('dist/activity.js')
   .setViews(['overview', 'game'])
   .setImmersiveViews(['game'])
-  .setRequiresAccount(true)
+  .setScopes(['activity:launch:account'])
   .setPermanent()
   .build();
 
@@ -134,11 +135,11 @@ const json = JSON.stringify(activity, null, 2);
 
 `sharpy.activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
 
-### Манифест v1
+### Манифест v2
 
 | Поле | Ограничения |
 | --- | --- |
-| `schemaVersion` | Числовой литерал 1 |
+| `schemaVersion` | Числовой литерал 2 |
 | `sdkVersion` | Строковый литерал "1" |
 | `id` | ASCII slug в нижнем регистре, начинается с буквы, 1–64 символа; `all` и `sbr` зарезервированы |
 | `name` | Четыре непустые строки ru/en/uk/be, до 100 символов каждая |
@@ -146,7 +147,9 @@ const json = JSON.stringify(activity, null, 2);
 | `entrypoint` | Относительный путь JS/ESM до 240 символов и 8 компонентов, окончание .js/.mjs; без URL, выхода из каталога, escapes и query |
 | `views` | 1–32 уникальных идентификатора, `overview` обязателен |
 | `immersiveViews` | Необязательное уникальное подмножество `views` |
-| `requiresAccount` | Boolean |
+| `scopes` | Уникальные ActivityScope, один или оба режима запуска; личные права требуют запуска с аккаунтом |
+| `scopeJustifications` | Точная карта запрошенных чувствительных скоупов и пояснений (обычный непустой текст без внешних пробелов ≤500 символов); без чувствительных прав поле отсутствует |
+| `achievements` | Необязательные 1–100 уникальных проверяемых определений; требуется `achievements:definitions:create:activity` |
 | `availability` | `{kind:'permanent'}` или `{kind:'seasonal',startsAt,endsAt}` с реальными каноническими UTC-датами и началом раньше конца |
 
 Разрешены только точные ключи; дополнительных исполняемых настроек нет. Не помещайте секреты в пути, строки или манифест. Управляющие и переопределяющие направление текста символы отклоняются. Поместите [пример манифеста](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/examples/sharpy.activity.json) в корень репозитория как `sharpy.activity.json`.
@@ -465,12 +468,14 @@ SDK не является границей безопасности. Его пр
 | | newActivity(id: string) | ActivityBuilder |
 | ActivityBuilder | setName(LocalizedText), setDescription(LocalizedText), setEntrypoint(string) | this |
 | | setViews(readonly string[]), setImmersiveViews(readonly string[]) | this |
-| | setRequiresAccount(boolean), setPermanent(), setSeasonal(start,end) | this |
+| | setScopes(scopes), setScopeJustifications(map), clearScopeJustifications(), setAchievements(definitions), clearAchievements(), setPermanent(), setSeasonal(start,end) | this |
 | | build() | Activity |
 | Activity | getId(), getEntrypoint() | string |
 | | getName(locale?), getDescription(locale?) | string |
 | | getViews(), getImmersiveViews() | копии readonly string[] |
-| | requiresAccount() | boolean |
+| | getScopes(), getEffectiveScopes(mode) | readonly ActivityScope[] |
+| | getScopeJustifications() | ActivityScopeJustifications |
+| | getAchievements() | readonly ActivityAchievementDefinition[] |
 | | getAvailability() | копия ActivityAvailability |
 | | isAvailable(account, now?) | boolean |
 | | toJSON() | копия ActivityManifest |

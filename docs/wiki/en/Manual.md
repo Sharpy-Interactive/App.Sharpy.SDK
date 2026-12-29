@@ -39,23 +39,24 @@ If you want a ready-made starter, use one of the public GitHub templates:
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` in Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For achievement catalogs and activity network declarations, install version 0.4.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For manifest v2 and scoped achievements, install version 0.6.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ### 3. Install in your own repository
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.4.0
+npm install --save-exact @sharpichka/sdk@0.6.0
 ```
 
 Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#b8d8a68e46ebb6351577e4f537946b0b50436dda'
+SDK_COMMIT="replace-with-reviewed-commit-sha"
+npm install --save-exact "git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#$SDK_COMMIT"
 ```
 
-The pinned Git source contains the same runtime mechanisms as package 0.4.0.
+The source workflow can be used to test a reviewed commit; use the npm version above for released packages.
 
 To work on the SDK itself:
 
@@ -123,7 +124,7 @@ const activity = sharpy.activities.newActivity('winter-puzzle')
   .setEntrypoint('dist/activity.js')
   .setViews(['overview', 'game'])
   .setImmersiveViews(['game'])
-  .setRequiresAccount(true)
+  .setScopes(['activity:launch:account'])
   .setPermanent()
   .build();
 
@@ -135,11 +136,11 @@ Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclu
 
 `sharpy.activities.openManifest(input)` validates or throws `invalid_activity_manifest`. `tryOpenManifest(input)` returns null for an invalid manifest and is convenient for forms. `activity.toJSON()` returns a defensive copy; mutating it won't alter the Activity.
 
-#### Manifest v1
+#### Manifest v2
 
 | Field | Constraints |
 | --- | --- |
-| `schemaVersion` | Numeric literal 1 |
+| `schemaVersion` | Numeric literal 2 |
 | `sdkVersion` | String literal "1" |
 | `id` | Lowercase ASCII slug, starts with a letter, length 1–64; `all` and `sbr` reserved |
 | `name` | Four nonempty strings ru/en/uk/be, ≤100 chars each |
@@ -147,7 +148,9 @@ Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclu
 | `entrypoint` | Relative JS/ESM path, ≤240 chars, ≤8 components, terminal .js/.mjs; no URL, traversal, escapes or query |
 | `views` | 1–32 unique IDs, `overview` mandatory |
 | `immersiveViews` | Optional unique subset of `views` |
-| `requiresAccount` | Boolean |
+| `scopes` | Unique ActivityScope array, one or both launch modes; personal scopes require account launch |
+| `scopeJustifications` | Exact requested sensitive-scope → plain trimmed nonempty explanation, ≤500 characters; omitted without sensitive scopes |
+| `achievements` | Optional 1–100 unique immutable reviewed definitions; requires `achievements:definitions:create:activity` |
 | `availability` | `{kind:'permanent'}` or `{kind:'seasonal',startsAt,endsAt}` with real canonical UTC timestamps and start < end |
 
 Exact keys only, no additional executable settings. No credentials in paths, text or manifest. Control and bidi override characters are rejected. Keep the [manifest example](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/examples/sharpy.activity.json) at the root of your activity repository as `sharpy.activity.json`.
@@ -467,12 +470,14 @@ All public service entry points use lowercase `sharpy` namespaces. The applicati
 | | newActivity(id: string) | ActivityBuilder |
 | ActivityBuilder | setName(LocalizedText), setDescription(LocalizedText), setEntrypoint(string) | this |
 | | setViews(readonly string[]), setImmersiveViews(readonly string[]) | this |
-| | setRequiresAccount(boolean), setPermanent(), setSeasonal(start,end) | this |
+| | setScopes(scopes), setScopeJustifications(map), clearScopeJustifications(), setAchievements(definitions), clearAchievements(), setPermanent(), setSeasonal(start,end) | this |
 | | build() | Activity |
 | Activity | getId(), getEntrypoint() | string |
 | | getName(locale?), getDescription(locale?) | string |
 | | getViews(), getImmersiveViews() | readonly string[] copies |
-| | requiresAccount() | boolean |
+| | getScopes(), getEffectiveScopes(mode) | readonly ActivityScope[] |
+| | getScopeJustifications() | ActivityScopeJustifications |
+| | getAchievements() | readonly ActivityAchievementDefinition[] |
 | | getAvailability() | ActivityAvailability copy |
 | | isAvailable(account, now?) | boolean |
 | | toJSON() | ActivityManifest copy |

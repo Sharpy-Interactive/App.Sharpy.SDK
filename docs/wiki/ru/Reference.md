@@ -18,12 +18,14 @@
 | | newActivity(id: string) | ActivityBuilder |
 | ActivityBuilder | setName(LocalizedText), setDescription(LocalizedText), setEntrypoint(string) | this |
 | | setViews(readonly string[]), setImmersiveViews(readonly string[]) | this |
-| | setRequiresAccount(boolean), setPermanent(), setSeasonal(start,end) | this |
+| | setScopes(scopes), setScopeJustifications(map), clearScopeJustifications(), setAchievements(definitions), clearAchievements(), setPermanent(), setSeasonal(start,end) | this |
 | | build() | Activity |
 | Activity | getId(), getEntrypoint() | string |
 | | getName(locale?), getDescription(locale?) | string |
 | | getViews(), getImmersiveViews() | копии readonly string[] |
-| | requiresAccount() | boolean |
+| | getScopes(), getEffectiveScopes(mode) | readonly ActivityScope[] |
+| | getScopeJustifications() | ActivityScopeJustifications |
+| | getAchievements() | readonly ActivityAchievementDefinition[] |
 | | getAvailability() | копия ActivityAvailability |
 | | isAvailable(account, now?) | boolean |
 | | toJSON() | копия ActivityManifest |
