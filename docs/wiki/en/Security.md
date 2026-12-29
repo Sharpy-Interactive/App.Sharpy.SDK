@@ -13,6 +13,7 @@ The SDK is not the security boundary. Its checks are local defensive validation.
 | Panels | One init, DTO validation, finite scope/network requests | Worker isolation, permission review, session/package leases, revocation and broker enforcement |
 | Bot | Dedicated server credential; fixed routes | Per-bot authorization, active installations, rate limits |
 | Tricks | Fixed local receiver; finite diagnostic events | Pairing, local consent, temporary grant, sequence and lifetime checks |
+| Permissions / Queue / Player | Pure policy checks and typed host forwarding | Verified identity and scope, authorization, persistence, lifecycle |
 
 ### Activity package review
 

@@ -13,6 +13,7 @@
 7. [Security, capability boundaries and review](#7-security-capability-boundaries-and-review)
 8. [Public API reference](#8-public-api-reference)
 9. [Troubleshooting and migration](#9-troubleshooting-and-migration)
+10. [Permissions, queue and player host bindings](#permissions-queue-and-player-host-bindings)
 
 ## 1. Getting started
 
@@ -25,6 +26,7 @@
 - **Panels** — render a reviewed Worker panel from typed nodes.
 - **Bot** — report external bot assignments, presence and diagnostics from Node.
 - **Tricks** — send local diagnostic game telemetry from a trusted paired desktop.
+- **Permissions / Queue / Player** — reusable typed host bindings and pure role policies.
 
 The SDK has no runtime dependencies. It does not grant authorization or install integrations.
 
@@ -37,23 +39,23 @@ If you want a ready-made starter, use one of the public GitHub templates:
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` in Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates currently use `@sharpichka/sdk@0.1.0` from the public registry with a committed lockfile. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. To use the new host adapters, install version 0.2.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ### 3. Install in your own repository
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.1.0
+npm install --save-exact @sharpichka/sdk@0.2.0
 ```
 
-Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. A clean, anonymous registry download of version 0.1.0 was verified against its published SHA-512 integrity. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
+Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#e8557dcc4acb2598cb70dbc0fe13c9baffe7b7c1'
 ```
 
-The npm and Git installation methods expose the same SDK surface.
+The pinned Git source contains the same mechanisms as 0.2.0; its package metadata predates the npm version bump.
 
 To work on the SDK itself:
 
@@ -449,11 +451,11 @@ Prefer minimal synthetic reproductions and include the SDK version, relevant sur
 
 [Русский](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU#8-справочник-публичного-api) · [Versioned page](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/en/Reference.md)
 
-All public service entry points use lowercase `sharpy` namespaces. The SDK has no old functional factory or capitalized namespace exports. Types and internal parsing helpers are not alternative execution routes.
+All public service entry points use lowercase `sharpy` namespaces. The application-facing SDK uses lowercase namespaces. The three host modules additionally export named factories and types. Types and internal parsing helpers are not alternative execution routes.
 
 ### Browser root
 
-`sharpy` (frozen object): `version` (protocol string), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`. Independent browser-safe module imports expose the same service under their own lowercase `sharpy` object. Bot and Tricks have separate Node-only package entry points or the `@sharpichka/sdk/node` aggregate.
+`sharpy` (frozen object): `version` (protocol string), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`, `permissions`, `queue`, `player`. Independent browser-safe module imports expose the same service under their own lowercase `sharpy` object. Bot and Tricks have separate Node-only package entry points or the `@sharpichka/sdk/node` aggregate.
 
 ### Activities
 
@@ -587,3 +589,77 @@ For new code:
 - Tricks fixed loopback, exact payload, rate/sequence/expiry and no arbitrary event.
 - Browser bundle verifies no Node-only capability code or credential plumbing.
 - Actual host/provider tests require authorized environments and remain separate from SDK mocks.
+
+## Permissions, queue and player host bindings
+
+New in package 0.2.0. These modules are pure mechanisms, not remote APIs. Importing the package never connects to a channel or independently grants any platform permission.
+
+### Permission policy
+
+```ts
+import { sharpy } from '@sharpichka/sdk';
+
+const evidence = { author: true, suspended: false }; // trusted server snapshot
+const sameResource = sharpy.permissions.matchesScope(
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+);
+const policy = sharpy.permissions.create({
+  roles: ['team.author', 'team.suspended'],
+  grants: { publish: ['team.author'] },
+});
+const roles = sameResource
+  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  : {};
+const result = policy.explain('publish', roles, { not: 'team.suspended' });
+// { allowed: true, reason: 'granted' }
+```
+
+| API | Meaning |
+| --- | --- |
+| `permissions.create({ roles, grants }, disabled?)` | Define typed actions and role catalog; optional comma-separated action or action:role overrides only disable grants |
+| `permissions.matchesScope(expected, evidence)` | Match all nonempty expected identity dimensions against explicit own fields |
+| `permissions.bindRoles(group, names, evidence)` | Bind explicit true own booleans to qualified roles |
+| `policy.hasRole(role, facts)` | Check a known role |
+| `policy.can(action, facts, rule?)` | Boolean permission decision |
+| `policy.explain(action, facts, rule?)` | Stable decision: granted, unknown_action, disabled, missing_grant, condition_failed |
+| `policy.list()` | Fresh active grants snapshot |
+
+Rules take a role name or a nonempty `{all: [...]}`, `{any: [...]}`, or `{not: rule}` object. Unknown/malformed rules, including inside negation, fail closed. Evaluation is bounded. An additional rule never grants a missing action; it only narrows an existing grant. Use complete verified evidence for negative rules; missing flags count as absent. Host-specific role catalogs and server authorization are intentionally not bundled.
+
+### Queue and player: typed host adapters
+
+```ts
+import { sharpy } from '@sharpichka/sdk';
+import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+
+function bindHost<Track, Requester, Order, Owner>(
+  resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
+  resolvePlayer: () => PlayerBackend,
+) {
+  const queue = sharpy.queue.create(resolveQueue);
+  const player = sharpy.player.create(resolvePlayer);
+  return { queue, player };
+}
+```
+
+The resolver runs lazily on each operation, allowing the host to maintain its own authorized context.
+
+| Queue method | Operation |
+| --- | --- |
+| `addTrack(query, options?)` | Host resolves/adopts a source, preserves requester, order, owner/context, cancellation and documented settings; does not accept a duplicate/permission bypass |
+| `addExistingTrack(track, options?)` | Host inserts an already resolved track with order and duplicate-check preference; host remains authoritative |
+| `playTrack(id)`, `deleteTrack(id)`, `removeTrack(id)` | Address a queued occurrence |
+| `skipRewardTrack()`, `skipTrack({learn}?)` | Request host skip |
+| `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Host clearing/duplicate policy |
+| `shuffle()`, `playNow(track)` | Request host operations |
+
+`sharpy.queue.createLocal({read, clear, notify})` provides `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` for a host-owned local queue. Invalid indices do nothing, snapshots preserve the track references, and mutations notify listeners. This is not a persistence or network API.
+
+| Player method | Operation |
+| --- | --- |
+| `play()`, `pause()`, `toggle()` | Playback through current authorized backend |
+| `deleteFromHistory(id?)`, `clearHistory()` | Host history operations |
+| `hasPreviousTrack()`, `previous({force}?)` | Query and request backward navigation |
+
+Subpaths expose named `permissions`, `queue` and `player` exports; the browser root and Node aggregate expose all three in `sharpy`. The real hosted Console script has its own bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.

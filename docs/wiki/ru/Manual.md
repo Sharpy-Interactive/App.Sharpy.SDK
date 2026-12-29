@@ -13,6 +13,7 @@
 7. [Безопасность, границы возможностей и модерация](#7-безопасность-границы-возможностей-и-модерация)
 8. [Справочник публичного API](#8-справочник-публичного-api)
 9. [Диагностика и миграция](#9-диагностика-и-миграция)
+10. [Механизмы разрешений, очереди и плеера](#механизмы-разрешений-очереди-и-плеера)
 
 ## 1. Быстрый старт
 
@@ -37,20 +38,20 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` в Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` для проверяемых метаданных |
 
-Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона используют `@sharpichka/sdk@0.1.0` из публичного реестра с зафиксированным lockfile. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
+Откройте шаблон на GitHub, выберите **Use this template → Create a new repository**, укажите владельца и имя, затем клонируйте свой новый репозиторий. Если хотите отслеживать обновления шаблона, можно сделать fork. Прочитайте README созданного проекта, выполните команды установки, сборки и тестирования. Сохраняйте привязку SDK к точной версии. Оба шаблона фиксируют точную версию SDK в lockfile. Для новых адаптеров установите 0.2.0 явно. Шаблон — пример разработки, а не обход модерации Sharpy или гарантия активации в production.
 
 ### 3. Установка в свой репозиторий
 
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.1.0
+npm install --save-exact @sharpichka/sdk@0.2.0
 ```
 
-Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Чистая анонимная загрузка версии 0.1.0 из реестра проверена по опубликованной контрольной сумме SHA-512. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
+Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#e8557dcc4acb2598cb70dbc0fe13c9baffe7b7c1'
 ```
 
 Оба способа установки предоставляют один и тот же API SDK.
@@ -448,11 +449,11 @@ SDK не является границей безопасности. Его пр
 
 [English](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN#8-public-api-reference) · [Страница в репозитории](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/blob/main/docs/wiki/ru/Reference.md)
 
-Все публичные точки входа используют пространства имён `sharpy` в нижнем регистре. Старых функциональных фабрик и экспортов пространства с заглавной буквы нет. Типы и внутренние функции анализа не являются альтернативными способами исполнения.
+Все публичные точки входа используют пространства имён `sharpy` в нижнем регистре. Старые глобальные пространства имён не поддерживаются; три модуля хоста дополнительно экспортируют именованные фабрики и типы. Типы и внутренние функции анализа не являются альтернативными способами исполнения.
 
 ### Браузерный корень
 
-`sharpy` (замороженный объект): `version` (строка протокола), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`. Независимые безопасные для браузера импорты предоставляют те же сервисы внутри собственного lowercase-объекта `sharpy`. Bot и Tricks имеют отдельные Node-специфичные точки входа или агрегат `@sharpichka/sdk/node`.
+`sharpy` (замороженный объект): `version` (строка протокола), `activities: ActivitiesService`, `runtime: RuntimeService`, `panels: PanelsService`, `permissions`, `queue`, `player`. Независимые безопасные для браузера импорты предоставляют те же сервисы внутри собственного lowercase-объекта `sharpy`. Bot и Tricks имеют отдельные Node-специфичные точки входа или агрегат `@sharpichka/sdk/node`.
 
 ### Activities
 
@@ -586,3 +587,77 @@ SDK не является границей безопасности. Его пр
 - Фиксированный loopback Tricks, точный payload, частота/sequence/срок и отсутствие произвольных событий.
 - Браузерная сборка не содержит Node-only код или обработку credentials.
 - Реальные тесты хоста и провайдера требуют авторизованного окружения и остаются отдельными от SDK-моков.
+
+## Механизмы разрешений, очереди и плеера
+
+Новые модули пакета 0.2.0. Это независимые механизмы, а не удалённые API. Импорт пакета не подключает канал и не выдаёт разрешения платформы.
+
+### Политика разрешений
+
+```ts
+import { sharpy } from '@sharpichka/sdk';
+
+const evidence = { author: true, suspended: false }; // доверенный снимок сервера
+const sameResource = sharpy.permissions.matchesScope(
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+  { subjectId: 'demo-user', ownerId: 'demo-owner' },
+);
+const policy = sharpy.permissions.create({
+  roles: ['team.author', 'team.suspended'],
+  grants: { publish: ['team.author'] },
+});
+const roles = sameResource
+  ? sharpy.permissions.bindRoles('team', ['author', 'suspended'], evidence)
+  : {};
+const result = policy.explain('publish', roles, { not: 'team.suspended' });
+// { allowed: true, reason: 'granted' }
+```
+
+| API | Назначение |
+| --- | --- |
+| `permissions.create({ roles, grants }, disabled?)` | Типизированные действия и каталог ролей; строка action или action:role через запятую только отключает права |
+| `permissions.matchesScope(expected, evidence)` | Сверяет все непустые ожидаемые измерения идентичности с собственными полями доказательства |
+| `permissions.bindRoles(group, names, evidence)` | Связывает только явные собственные true-флаги с полными именами ролей |
+| `policy.hasRole(role, facts)` | Проверяет известную роль |
+| `policy.can(action, facts, rule?)` | Булево решение |
+| `policy.explain(action, facts, rule?)` | Стабильный код: granted, unknown_action, disabled, missing_grant, condition_failed |
+| `policy.list()` | Новый снимок активных грантов |
+
+Правило — имя роли или непустой объект `{all: [...]}`, `{any: [...]}` либо `{not: rule}`. Неизвестные/некорректные выражения, в том числе под отрицанием, отклоняются. Вычисление ограничено. Дополнительное правило лишь сужает существующее право, но не выдаёт новое. Для отрицания используйте полное проверенное доказательство: отсутствующий флаг считается отсутствующей ролью. Каталоги ролей платформы и серверная авторизация намеренно не входят в пакет.
+
+### Очередь и плеер: типизированные адаптеры хоста
+
+```ts
+import { sharpy } from '@sharpichka/sdk';
+import type { QueueBackend, PlayerBackend } from '@sharpichka/sdk';
+
+function bindHost<Track, Requester, Order, Owner>(
+  resolveQueue: () => QueueBackend<Track, Requester, Order, Owner>,
+  resolvePlayer: () => PlayerBackend,
+) {
+  const queue = sharpy.queue.create(resolveQueue);
+  const player = sharpy.player.create(resolvePlayer);
+  return { queue, player };
+}
+```
+
+Адаптер выбирается лениво на каждом вызове, чтобы хост мог поддерживать собственный авторизованный контекст.
+
+| Метод очереди | Действие |
+| --- | --- |
+| `addTrack(query, options?)` | Хост определяет источник, сохраняет заказчика, заказ, владельца/контекст, отмену и документированные опции; обход проверки дубликатов/прав не принимается |
+| `addExistingTrack(track, options?)` | Хост добавляет уже найденный трек с заказом и предпочтением проверки дубликатов; окончательное решение остаётся у хоста |
+| `playTrack(id)`, `deleteTrack(id)`, `removeTrack(id)` | Работа с конкретным экземпляром трека в очереди |
+| `skipRewardTrack()`, `skipTrack({learn}?)` | Запрос пропуска |
+| `clearQueue({requireAck}?)`, `checkDuplicate(query)` | Очистка и политика дубликатов хоста |
+| `shuffle()`, `playNow(track)` | Запрос операции хоста |
+
+`sharpy.queue.createLocal({read, clear, notify})` предоставляет `length`, `getTracks()`, `clear()`, `removeTrackAt(index)`, `moveTrack(from,to)` только для локального состояния, которым владеет хост. Невалидные позиции игнорируются, снимок сохраняет ссылки на треки, мутации уведомляют подписчиков. Это не сетевой API и не слой хранения.
+
+| Метод плеера | Действие |
+| --- | --- |
+| `play()`, `pause()`, `toggle()` | Воспроизведение через текущий авторизованный адаптер |
+| `deleteFromHistory(id?)`, `clearHistory()` | Операции истории хоста |
+| `hasPreviousTrack()`, `previous({force}?)` | Проверка и запрос навигации назад |
+
+Подпути предоставляют именованные экспорты `permissions`, `queue` и `player`; корневой браузерный импорт и агрегат Node включают их в `sharpy`. Встроенная Консоль использует отдельный ограниченный runtime, а не эти фабрики хоста. Не передавайте привилегированный адаптер в чужой скрипт и не доверяйте ролям от клиента. Проверяйте права каждой защищённой операции на сервере; предпросмотр UI не является авторизацией.

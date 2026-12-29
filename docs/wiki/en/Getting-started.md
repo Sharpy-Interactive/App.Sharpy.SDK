@@ -9,6 +9,7 @@
 - **Panels** — render a reviewed Worker panel from typed nodes.
 - **Bot** — report external bot assignments, presence and diagnostics from Node.
 - **Tricks** — send local diagnostic game telemetry from a trusted paired desktop.
+- **Permissions / Queue / Player** — reusable typed host bindings and pure role policies.
 
 The SDK has no runtime dependencies. It does not grant authorization or install integrations.
 
@@ -21,23 +22,23 @@ If you want a ready-made starter, use one of the public GitHub templates:
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `sharpy.bot` in Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `sharpy.activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates currently use `@sharpichka/sdk@0.1.0` from the public registry with a committed lockfile. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. To use the new host adapters, install version 0.2.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ## 3. Install in your own repository
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.1.0
+npm install --save-exact @sharpichka/sdk@0.2.0
 ```
 
-Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. A clean, anonymous registry download of version 0.1.0 was verified against its published SHA-512 integrity. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
+Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#e8557dcc4acb2598cb70dbc0fe13c9baffe7b7c1'
 ```
 
-The npm and Git installation methods expose the same SDK surface.
+The pinned Git source contains the same mechanisms as 0.2.0; its package metadata predates the npm version bump.
 
 To work on the SDK itself:
 

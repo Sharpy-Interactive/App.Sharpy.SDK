@@ -4,10 +4,13 @@ One repository with independent, object-oriented TypeScript SDKs. Inspired by We
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
-| `@sharpichka/sdk` | `sharpy` | Browser-safe service namespace: activities, runtime and panels |
+| `@sharpichka/sdk` | `sharpy` | Browser-safe services and host bindings: activities, runtime, panels, permissions, queue, player |
 | `@sharpichka/sdk/activities` | `sharpy.activities`, Activity builder | Strict v1 Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `sharpy.runtime`, ConsoleScript | Existing low-code domain context and seven hook contracts |
 | `@sharpichka/sdk/panels` | `sharpy.panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
+| `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
+| `@sharpichka/sdk/queue` | `queue` | Typed queue backend and local queue adapters |
+| `@sharpichka/sdk/player` | `player` | Typed player backend adapter |
 | `@sharpichka/sdk/bot` | `sharpy.bot` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `sharpy.tricks` | Node-only Universal Game SDK v1 diagnostic journal |
 
@@ -19,29 +22,29 @@ const scopes = sharpy.panels.getScopes();
 const draft = sharpy.activities.newActivity('winter-puzzle');
 ```
 
-All three browser services are independently importable when you only need one. Node developers may also use the separate `@sharpichka/sdk/node` namespace with bot and tricks. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `sharpy` object.
+All browser services and host bindings are independently importable when you only need one. Node developers may also use the separate `@sharpichka/sdk/node` namespace with bot and tricks. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. Bot and Tricks are intentionally not properties of the browser-safe `sharpy` object.
 
 The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative.
 
 ## Developer Wiki / Вики разработчика
 
-Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all five SDKs, API reference, examples, host lifecycle, security, and troubleshooting.
+Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin `@sharpichka/sdk@0.1.0` from the public registry and commit their lockfiles.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.2.0 to use the new host bindings.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.1.0
+npm install --save-exact @sharpichka/sdk@0.2.0
 ```
 
-Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. A clean anonymous registry download of version 0.1.0 was verified against its published SHA-512 integrity. For source-based development, the exact tested Git source is also available:
+Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#88ead15b13f32dc522c5685cd6a34d16c7a7c9ea'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#e8557dcc4acb2598cb70dbc0fe13c9baffe7b7c1'
 ```
 
-The npm and Git installation methods expose the same SDK surface.
+The pinned Git source contains the same mechanisms as 0.2.0; its package metadata predates the npm version bump.
 
 ## Build and test
 
@@ -168,18 +171,22 @@ Other methods: `reportEnded()`, `reportAchievement()`, `reportEvent(kind)`, `get
 
 ## Contract provenance
 
-Aligned against Core 1.2.71, revision `b1a80805e747df5f81d56eb2e6fb9ea9968b9626`:
+Original integration contracts were aligned against Core 1.2.71, revision `b1a80805e747df5f81d56eb2e6fb9ea9968b9626`:
 
 - site-activities/activity-types, activity-registry and activity-host;
 - shared/lowcode/domain-types and event-hooks;
 - profile-extension-scopes, profile-extension-runtime-model, profile-extension-frame and hosted runtime shell;
 - server routes/bots-marketplace-connector and bot-installation model.
 
+Version 0.2.0 adds generic permissions and host queue/player adapters used by Sharpy 1.2.77. Platform-specific grants remain outside the public SDK.
+
 Tricks implements the existing ChaosTricks Universal SDK v1 receiver contract and Python reference client. Changes to any of these contracts require a coordinated host migration and updated SDK tests, not speculative endpoints.
 
 ---
 
-RU: пять изолированных объектно-ориентированных точек входа для разработчиков. Импорт активности является проверкой метаданных, а не запуском; разрешения выдаёт только хост. Bot/Tricks предназначены исключительно для доверенного процесса Node. Сборка исходников доступна из репозитория; внешняя публикация и автоматический деплой не выполнялись.
+RU: независимые объектно-ориентированные точки входа и механизмы для разработчиков. Импорт активности является проверкой метаданных, а не запуском; разрешения выдаёт только хост. Bot/Tricks предназначены исключительно для доверенного процесса Node. Сборка исходников доступна из репозитория.
+
+See the complete host-binding guide: [English](docs/wiki/en/Host-bindings.md), [Русский](docs/wiki/ru/Host-bindings.md).
 
 ## Permission policies
 

@@ -2,7 +2,7 @@
 
 [← Choose language](../Home.md) · [Русский](../ru/Home.md)
 
-The SDK provides five typed, object-oriented developer interfaces. It has no runtime dependencies, does not install permissions, and is versioned independently of the platform host.
+The SDK provides typed, object-oriented developer interfaces and reusable host mechanisms. It has no runtime dependencies, does not install permissions, and is versioned independently of the platform host.
 
 ## Start here
 
@@ -16,8 +16,10 @@ The SDK provides five typed, object-oriented developer interfaces. It has no run
 8. [API reference](Reference.md) — public classes, method signatures and return values.
 9. [Troubleshooting and migration](Troubleshooting.md) — errors, test checklist, migration rules.
 
+10. [Permissions, queue and player](Host-bindings.md) — pure permission engine and typed host adapters.
+
 ## Status and boundaries
 
-Package version 0.1.0; manifest/protocol version 1. The source repository, wiki and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under MIT. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.
+Package version 0.2.0; manifest/protocol version 1. The source repository, wiki and [npm package](https://www.npmjs.com/package/@sharpichka/sdk) are public under MIT. Passing SDK tests does not establish that a specific host capability, game integration or browser isolation mechanism is available in production.
 
 Use [tested examples](../../../examples/) as a starting point. Only the host grants capabilities. Bot and Tricks entry points are Node-only; external activity imports are metadata-only until independently approved execution support exists.
