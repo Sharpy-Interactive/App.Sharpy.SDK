@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Add bounded, host-configured in-memory cooldowns, unique-voter polls, sliding-window rate limits, timer scheduler and serialized deadline scheduler in `sharpy.state`.
+- Host policies remain outside the SDK; no implicit network, credentials, timers or platform grants.
+
 ## 0.2.0
 
 - Add generic `permissions` policy engine, scoped matching and role binding.

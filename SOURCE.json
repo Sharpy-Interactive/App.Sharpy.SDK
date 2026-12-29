@@ -2,35 +2,21 @@
   "service": "sdk",
   "coreRevision": "dc7fae50da61ba4f70818cc3748077f4f019b9c4",
   "files": {
-    "src/activities.ts":
-      "e607688df1e548de0c9d2d15b9294a07c1a59e4c37c6e1e852bcb8a43fbcb16a",
-    "src/bot.ts":
-      "52bd2dc39d1337b4ebdd9368e3c7c526bff4e610ddea52968c694b7807be5ef9",
-    "src/console-declarations.ts":
-      "86906b06f2d2d8c760a7d6f0146f8a0cad673a71947f599534552ba993964591",
-    "src/console-events.ts":
-      "f4dcc90c55f49a199a1b6f011d1dd117a78bfd304ec74f46174034c0261dee5c",
-    "src/console.ts":
-      "2818649a8b636ebd65a50b07c086273909c7458f1bdfa0c9f5c17d477a97a2cc",
-    "src/core.ts":
-      "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
-    "src/index.ts":
-      "9a1badaec0a23522463f93135705e32dbea01d307183aff09f35f053cf58d7c9",
-    "src/node.ts":
-      "06af8750e3b7ccf1c4ddaf64727598e32332a184ac04d3be9eb0849cf181bd19",
-    "src/panel-scopes.ts":
-      "4640abad112ccf0597cb5f52d3fa002b139a9970babf4989b86822ae5eaf206a",
-    "src/panel-wire.ts":
-      "acf3303743e59ac914281f15d0c9d66b2109ab8aeefa65fcf9e365cd162c3e8c",
-    "src/panels.ts":
-      "ceb780a2edb554e91b3cea732587a4c15a581983cedb1f236e63af2d06521530",
-    "src/permissions.ts":
-      "3ad9395004b06583eb3cf5b5b9535aa12a817b05bfc765ccde8148aad509ed04",
-    "src/player.ts":
-      "9e4ee2c592e7ecd67f65d280fbcee4f49264909d2917071c5bad560920e56fa6",
-    "src/queue.ts":
-      "ccb1fbb489a24ed8d36a030e83e3bbc0ef5d723c9d08dbb12125f28cad054174",
-    "src/tricks.ts":
-      "253ab7cdf18aa6d7bc8ca6abe6c3fa8bfa73952b9e9f4a6de03fb3ce88b75137"
+    "src/activities.ts": "e607688df1e548de0c9d2d15b9294a07c1a59e4c37c6e1e852bcb8a43fbcb16a",
+    "src/bot.ts": "52bd2dc39d1337b4ebdd9368e3c7c526bff4e610ddea52968c694b7807be5ef9",
+    "src/console-declarations.ts": "86906b06f2d2d8c760a7d6f0146f8a0cad673a71947f599534552ba993964591",
+    "src/console-events.ts": "f4dcc90c55f49a199a1b6f011d1dd117a78bfd304ec74f46174034c0261dee5c",
+    "src/console.ts": "2818649a8b636ebd65a50b07c086273909c7458f1bdfa0c9f5c17d477a97a2cc",
+    "src/core.ts": "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
+    "src/index.ts": "ef9e6b7edfc1e716a94f7d23f735d75f34d4a1173b41331082269be951d2d696",
+    "src/node.ts": "68aff2fb126b3c7a0a8ee1d6f01b35f67cb3bb405a78cd3d002091d7f6a2d79b",
+    "src/panel-scopes.ts": "4640abad112ccf0597cb5f52d3fa002b139a9970babf4989b86822ae5eaf206a",
+    "src/panel-wire.ts": "acf3303743e59ac914281f15d0c9d66b2109ab8aeefa65fcf9e365cd162c3e8c",
+    "src/panels.ts": "ceb780a2edb554e91b3cea732587a4c15a581983cedb1f236e63af2d06521530",
+    "src/permissions.ts": "3ad9395004b06583eb3cf5b5b9535aa12a817b05bfc765ccde8148aad509ed04",
+    "src/player.ts": "9e4ee2c592e7ecd67f65d280fbcee4f49264909d2917071c5bad560920e56fa6",
+    "src/queue.ts": "ccb1fbb489a24ed8d36a030e83e3bbc0ef5d723c9d08dbb12125f28cad054174",
+    "src/runtime-state.ts": "a548dac8b015845b6cff47e8de37ebca5c759fbbd138a0c9d666caa2a996e0bd",
+    "src/tricks.ts": "253ab7cdf18aa6d7bc8ca6abe6c3fa8bfa73952b9e9f4a6de03fb3ce88b75137"
   }
 }

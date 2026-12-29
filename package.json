@@ -1,6 +1,6 @@
 {
   "name": "@sharpichka/sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -49,6 +49,10 @@
     "./player": {
       "types": "./dist/player.d.ts",
       "import": "./dist/player.js"
+    },
+    "./state": {
+      "types": "./dist/runtime-state.d.ts",
+      "import": "./dist/runtime-state.js"
     }
   },
   "files": [
