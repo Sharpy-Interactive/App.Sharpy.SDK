@@ -75,4 +75,4 @@ The resolver runs lazily on each operation, allowing the host to maintain its ow
 
 Subpaths expose named `permissions`, `queue` and `player` exports; the browser root and Node aggregate expose all three in `sharpy`. The real hosted Console script has its own bounded runtime, not these host factories. Never pass a privileged backend or trust a client-provided role fact in an untrusted script. Perform server-side checks for every protected operation; a UI preview is not an authorization decision.
 
-For the unreleased decorator API, see [Permission guards](Permission-guards.md).
+For the decorator API in 0.3.0, see [Permission guards](Permission-guards.md).

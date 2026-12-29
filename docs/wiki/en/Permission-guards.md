@@ -1,4 +1,4 @@
-# Permission guards (0.3.0 source, unreleased)
+# Permission guards (0.3.0)
 
 [← Host bindings](Host-bindings.md) · [Русский](../ru/Permission-guards.md)
 

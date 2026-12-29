@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0
 
 - Add bounded, host-configured in-memory cooldowns, unique-voter polls, sliding-window rate limits, timer scheduler and serialized deadline scheduler in `sharpy.state`.
 - Add generic request-bound permission method/accessor guards, inherited class constraints, imperative checks and immutable rule builders; no bundled platform grants.

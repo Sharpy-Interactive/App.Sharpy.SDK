@@ -1,4 +1,4 @@
-# Runtime state mechanisms (0.3.0 source, unreleased)
+# Runtime state mechanisms (0.3.0)
 
 [← Documentation](Home.md) · [Русский](../ru/Runtime-state.md)
 

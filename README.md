@@ -11,6 +11,7 @@ One repository with independent, object-oriented TypeScript SDKs. Inspired by We
 | `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
 | `@sharpichka/sdk/queue` | `queue` | Typed queue backend and local queue adapters |
 | `@sharpichka/sdk/player` | `player` | Typed player backend adapter |
+| `@sharpichka/sdk/state` | `state` | Bounded cooldowns, polls, rate limits and timers |
 | `@sharpichka/sdk/bot` | `sharpy.bot` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `sharpy.tricks` | Node-only Universal Game SDK v1 diagnostic journal |
 
@@ -30,25 +31,25 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.2.0 to use the new host bindings.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.3.0 to use the host bindings and runtime state.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.2.0
+npm install --save-exact @sharpichka/sdk@0.3.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
 
 ```sh
-npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#e8557dcc4acb2598cb70dbc0fe13c9baffe7b7c1'
+npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#7b387c53758907be19674613554c19324d46cfe0'
 ```
 
-The pinned Git source contains the same mechanisms as 0.2.0; its package metadata predates the npm version bump.
+The pinned Git source contains the same runtime mechanisms as package 0.3.0.
 
-## Development: reusable runtime state (0.3.0, unreleased)
+## Reusable runtime state and permission guards (0.3.0)
 
-The new source namespace `sharpy.state` and subpath `@sharpichka/sdk/state` provide bounded mechanisms with explicit clocks, limits and host timer adapters. See [runtime-state reference (EN)](docs/wiki/en/Runtime-state.md) / [RU](docs/wiki/ru/Runtime-state.md). They are not distributed storage or server authorization. The same unreleased source adds host-bound `permissions.createGuards`, method/accessor decorators, inherited class constraints and immutable rule builders. See [permission guards (EN)](docs/wiki/en/Permission-guards.md) / [RU](docs/wiki/ru/Permission-guards.md). The current published package remains 0.2.0 until the next package release.
+The new source namespace `sharpy.state` and subpath `@sharpichka/sdk/state` provide bounded mechanisms with explicit clocks, limits and host timer adapters. See [runtime-state reference (EN)](docs/wiki/en/Runtime-state.md) / [RU](docs/wiki/ru/Runtime-state.md). They are not distributed storage or server authorization. Version 0.3.0 also adds host-bound `permissions.createGuards`, method/accessor decorators, inherited class constraints and immutable rule builders. See [permission guards (EN)](docs/wiki/en/Permission-guards.md) / [RU](docs/wiki/ru/Permission-guards.md).
 
 ## Build and test
 
