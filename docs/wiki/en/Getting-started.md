@@ -66,7 +66,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Other browser-safe modules: permissions, queue, player, state, achievements and activity-worker. Import shared types from `@sharpichka/sdk/types`. Bot and Tricks are Node-only:
+Other browser-safe modules: permissions, queue, player, state, achievements, activity-worker, activity-overlay and activity-operations. Import shared types from `@sharpichka/sdk/types`. Bot and Tricks are Node-only:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';

@@ -65,7 +65,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Остальные безопасные для браузера модули: permissions, queue, player, state, achievements и activity-worker. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements, activity-worker, activity-overlay и activity-operations. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';

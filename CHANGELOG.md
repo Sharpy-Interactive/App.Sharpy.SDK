@@ -2,6 +2,12 @@
 
 ## 0.8.0
 
+- Add strict profile panel projections and independent public/owner capability declarations for achievement, card, activity-result and statistics display, with bounded validated data only.
+
+- Add `activity-operations` typed trusted host-bound namespace and exact operation-handler allowlists, independent of global platform API or worker transport.
+
+- Add `activity-overlay` pure data protocol for reviewed semantic anchor names, bounded cosmetic effects and advisory quantized gestures; no worker authority or DOM access.
+
 - Add reusable host-side activity view sessions for the exact v1 worker protocol, strict receive-state validation and latest-render button routing.
 
 - Add typed TS/JS rule bindings against reviewed declarative JSON achievement definitions, exact coverage checks, and immutable bounded progress proposals.

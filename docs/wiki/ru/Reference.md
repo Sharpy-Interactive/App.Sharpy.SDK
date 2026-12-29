@@ -28,6 +28,27 @@
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale` и `LocalizedText` — типы исходников. Ограничения манифеста и канонической доступности: [Activities](Activities.md).
 
+## Словарь оверлеев активностей (`activity-overlay`)
+
+| Метод | Результат |
+| --- | --- |
+| `isAnchorId(unknown)` | boolean (только семантическое имя) |
+| `parseEffect(unknown)` | ActivityEffectCommand или null |
+| `parseGesture(unknown)` | ActivityGesture или null |
+| `quantizePoint(x, y)` | ActivityGesturePoint или null (нормализованные доли; 16×16) |
+
+См. [контракт оверлеев и границы доверия](Activities.md#семантический-словарь-оверлеев-080). API для доступа к DOM, транспорту, разрешениям или проверки доверенности событий отсутствует.
+
+## Операции активностей (`activity-operations`)
+
+| Метод | Результат |
+| --- | --- |
+| `bind<Contracts>(namespace, handlers)` | ActivityOperationsClient<Contracts> |
+| `getNamespace()` | string |
+| `invoke(operation, input)` | Promise типизированного результата выбранной операции |
+
+См. [доверенные операции активности](Activities.md#доверенные-операции-активности-080). Сервис является локальным белым списком, а не транспортом или публичной исполняемой возможностью.
+
 ## Инструменты Console
 
 | Объект | Метод | Результат |

@@ -239,13 +239,13 @@ test('each public service is a frozen default subpath, with no aggregate or lega
   for (const specifier of ['@sharpichka/sdk','@sharpichka/sdk/node']) {
     await assert.rejects(import(specifier), error => error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED');
   }
-  for (const name of ['activities','console','panels','bot','tricks','permissions','queue','player','state','achievements','activity-worker']) {
+  for (const name of ['activities','console','panels','bot','tricks','permissions','queue','player','state','achievements','activity-worker','activity-overlay','activity-operations']) {
     const module=await import('@sharpichka/sdk/'+name);
     assert.ok(Object.isFrozen(module.default),name);
     assert.equal(Object.hasOwn(module,'sharpy'),false,name);
     assert.equal(Object.hasOwn(module,name),false,name);
   }
-  for(const [name,method] of [['activities','newActivity'],['console','newScript'],['panels','connect'],['bot','connect'],['tricks','connect'],['permissions','create'],['queue','create'],['player','create'],['state','createScheduler'],['achievements','newAchievement'],['activity-worker','createApp']]){
+  for(const [name,method] of [['activities','newActivity'],['console','newScript'],['panels','connect'],['bot','connect'],['tricks','connect'],['permissions','create'],['queue','create'],['player','create'],['state','createScheduler'],['achievements','newAchievement'],['activity-worker','createApp'],['activity-overlay','parseEffect'],['activity-operations','bind']]){
     assert.equal(typeof (await import('@sharpichka/sdk/'+name)).default[method],'function');
   }
   assert.equal(Object.hasOwn(await import('@sharpichka/sdk/types'),'default'),false);

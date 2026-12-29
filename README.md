@@ -6,6 +6,8 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | --- | --- | --- |
 | `@sharpichka/sdk/types` | Named types | Shared JSON and localization types, no runtime service |
 | `@sharpichka/sdk/activity-worker` | `activityWorker` | Activity Worker lifecycle and bounded view model |
+| `@sharpichka/sdk/activity-overlay` | `activityOverlay` | Pure semantic anchor, effect and advisory gesture vocabulary |
+| `@sharpichka/sdk/activity-operations` | `activityOperations` | Typed host-bound activity operation allowlists |
 | `@sharpichka/sdk/activities` | `activities`, Activity builder | Strict v2 scoped Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `consoleSdk`, ConsoleScript | Existing low-code domain context and seven hook contracts |
 | `@sharpichka/sdk/panels` | `panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |

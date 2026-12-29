@@ -1,4 +1,5 @@
 import { exact, utcTime, record as plainRecord } from './core.js';
+import { isPanelProjectionScope, parsePanelProjection } from './panel-projections.js';
 import { BROKER_SCOPES, type BrokerScope } from './panel-scopes.js';
 function isBrokerScope(value: unknown): value is BrokerScope { return BROKER_SCOPES.some(scope => scope === value); }
 export type RuntimeNetwork = {
@@ -177,6 +178,7 @@ export function runtimeScopeResponse(value: unknown, scope: BrokerScope): object
   if (!envelope || !exactKeys(envelope, ['scope', 'data']) || envelope['scope'] !== scope) return null;
   const data = record(envelope['data']);
   if (!data) return null;
+  if (isPanelProjectionScope(scope)) return parsePanelProjection(scope, data);
   const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   const bounded = (value: unknown, length: number): value is string => typeof value === 'string' && value.length <= length;
   if (scope === 'profile:connected-platforms:read') {

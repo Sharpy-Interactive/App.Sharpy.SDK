@@ -108,6 +108,41 @@ if (event) transport.postMessage(event);
 
 `getInitMessage()` succeeds exactly once; a repeated initialization closes the session and throws. `receive()` before initialization, after close, or with malformed/unsupported messages returns null and leaves the session closed. Only known enabled IDs in the latest validated render can generate a press; stale/disabled/unknown IDs return null, and no event is returned after close. `isClosed()` exposes lifecycle state. `close()` is idempotent and only clears local state: the trusted host must independently terminate its Worker and detach its transport on revocation, lease expiry, malformed messages or navigation. This protocol provides no identity, network or achievement commands.
 
+### Semantic overlay vocabulary (0.8.0)
+
+The `activity-overlay` subpath provides portable pure-data validation, not a way to control the host page. A semantic anchor ID is a bounded stable name, e.g. `queue.header`, with 1–4 lowercase ASCII segments (each starts with a letter, then letters, digits or hyphens), ≤64 characters. Selectors, HTML/CSS, URLs, element references, user identity and arbitrary DOM are never part of these messages.
+
+```ts
+import overlay from '@sharpichka/sdk/activity-overlay';
+
+const effect = overlay.parseEffect({kind:'effect',id:'notice',anchorId:'queue.header',
+  effect:'pulse',durationMs:750,intensity:2});
+const gesture = overlay.parseGesture({kind:'gesture',anchorId:'queue.header',
+  action:'drag',sequence:7,stepX:8,stepY:15});
+```
+
+Effects are cosmetic: only `pulse`/`glow`, unique host-checked command IDs (1–64 ASCII letters/digits/underscore/hyphen), 100–3000ms, intensity 1–3. Gestures are advisory `activate` (positive safe integer sequence) or `drag` (same sequence and integer steps 0–15). Exact fields only; invalid data returns null. `quantizePoint(x,y)` maps normalized fractions in [0,1] to a 16×16 grid; the result never contains precise pointer coordinates or geometry. An actual host must separately verify source event trust, monotonic sequence, dedicated gesture surface, currently granted anchors, immutable artifact, lease, request budgets and revocation. No raw gestures or parsed data can prove achievement completion. **Neither effect nor gesture messages are admitted by the current hosted-worker-v1 protocol.** Merely importing this module does not register a capability or activate overlays.
+
+### Trusted activity operations (0.8.0)
+
+An independently installed trusted activity can define its own operation names, inputs and outputs without hardcoding the platform API in the activity. The trusted host supplies an exact list of authorized handlers in its own application code. The SDK binds them once in a namespace, with no global registry, dotted paths or dynamic API lookup.
+
+```ts
+import operations, {type ActivityOperationsClient} from '@sharpichka/sdk/activity-operations';
+
+interface GameOperations {
+  status: {input: undefined; output: {ready: boolean}};
+  submit: {input: {score: number}; output: {accepted: boolean}};
+}
+const client: ActivityOperationsClient<GameOperations> = operations.bind<GameOperations>('winter-game', {
+  status: () => serverAdapter.readStatus(),
+  submit: input => serverAdapter.verifyAndSubmit(input),
+});
+const status = await client.invoke('status', undefined);
+```
+
+The `serverAdapter` in the example must be independently implemented and authorized by the trusted host (it is not included in the SDK). `bind` snapshots 1–128 own callable bindings; operation names start with an ASCII letter, then letters/digits/underscore/hyphen, ≤64, no prototype names. `invoke` accepts only an exact bound operation and returns its typed asynchronous result or propagates its failure without retrying. Each handler must validate real input/output at its trust boundary and enforce current access, verified identity, permission scopes, and revocation for every call. The SDK does not authorize or serialize the call, expose global API endpoints, issue tokens or register worker requests. Imported Worker code must not be handed a trusted host adapter.
+
 ### Scope model (manifest v2)
 
 ```ts

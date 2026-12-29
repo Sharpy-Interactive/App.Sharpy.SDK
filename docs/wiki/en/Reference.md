@@ -28,6 +28,27 @@ Independent subpaths export their default service, along with named types and pr
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale`, and `LocalizedText` are source types. Manifest and canonical availability constraints: [Activities](Activities.md).
 
+## Activity overlay vocabulary (`activity-overlay`)
+
+| Method | Return |
+| --- | --- |
+| `isAnchorId(unknown)` | boolean (semantic name only) |
+| `parseEffect(unknown)` | ActivityEffectCommand or null |
+| `parseGesture(unknown)` | ActivityGesture or null |
+| `quantizePoint(x, y)` | ActivityGesturePoint or null (normalized fractions; 16×16) |
+
+See [overlay contract and trust boundaries](Activities.md#semantic-overlay-vocabulary-080). No DOM, transport, permission or event-trust APIs.
+
+## Activity operations (`activity-operations`)
+
+| Method | Return |
+| --- | --- |
+| `bind<Contracts>(namespace, handlers)` | ActivityOperationsClient<Contracts> |
+| `getNamespace()` | string |
+| `invoke(operation, input)` | Promise of selected typed output |
+
+See [trusted activity operations](Activities.md#trusted-activity-operations-080). This service is an in-process allowlist, not a transport or public executable capability.
+
 ## Console tooling
 
 | Object | Method | Return |

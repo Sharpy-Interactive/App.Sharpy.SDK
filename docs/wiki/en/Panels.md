@@ -93,3 +93,23 @@ Images/media must use exact URLs declared in their own network arrays. The host 
 ### Public achievement reads (0.6.0)
 
 `await app.getData('achievements:definitions:read:all', {cursor})` requests a bounded page of public visible published platform achievement definitions, returning `{items:[{id,title,description}],nextCursor:string|null}` (omit options on the first page; at most 50 items). `await app.getData('achievements:progress:read:profile')` returns `{items:[{id,unlockedAt}]}` containing only public profile-selected earned achievements, not the user's full private inventory. Each is a separate reviewed panel scope; neither can be declared in an activity manifest. No user ID, hidden achievement, media URL, private progress or mutation is returned.
+
+### Portable profile panel projections
+
+SDK 0.8 defines bounded view-oriented projections for standalone SDK-only panel Worker packages. A reviewed host may support these scopes; the SDK itself does not install a panel, issue permission, or make an older broker recognize new capabilities.
+
+| Scope | Response |
+| --- | --- |
+| `achievements:public:read` | `{items: [{id,title,description,ownerPercent}]}`; no role badge, raw image URL, or private ownership |
+| `cards:showcase:read` | `{items: [{id,title,issuer,rarity,rating}]}`; no hidden owner inventory |
+| `cards:showcase:own:read` | owner-only `{items,visible}` |
+| `sbr:leaderboard:read` | `{result: {rank,elapsedMs,medal} \| null}`; only the current profile's public top-ten result |
+| `sbr:history:read` | owner-only `{runs: [{runNumber,status,elapsedMs,medal}]}`; no signatures or hidden event state |
+| `profile:statistics:read` | selected public aggregate metrics; no private fields |
+| `profile:statistics:own:read` | selected owner aggregate metrics only |
+
+All lists have at most 50 entries (metrics at most six). Owner scopes are sensitive and require explicit consent and rationales. No direct network, tokens, arbitrary account IDs, raw database records, or permission bypasses accompany these API contracts. Card title projections must not include restricted content the current viewer cannot see; applications should still render a neutral label for restricted ratings.
+
+A grant-aware host may additionally send `context.grantedScopes`, a duplicate-free subset of the declared scopes. `app.hasGrantedScope(scope)` lets a standalone panel conditionally load optional owner data without requesting it from a public visitor. Missing optional scope is not an entitlement. The host independently verifies each read; the snapshot is not a permanent authorization. An older host that does not supply a grant snapshot returns false from `hasGrantedScope`.
+
+Portable scopes define a read interface, not a complete rich card editor or settings mutation API. Preserve the existing editor until a fully reviewed replacement exists. Existing public panel hosts may decline these scopes until the matching broker and review rules are installed.

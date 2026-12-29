@@ -1,3 +1,5 @@
+import type { PanelAchievementDisplay, PanelCardDisplay, PanelRaceResult, PanelRaceHistory, PanelMetric } from './panel-projections.js';
+export type { PanelAchievementDisplay, PanelCardDisplay, PanelRaceResult, PanelRaceHistory, PanelMetric, PanelMetricId } from './panel-projections.js';
 import { copyJson, exact, boundedText, record } from './core.js';
 import { BROKER_SCOPES, PANEL_SCOPES, SENSITIVE_BROKER_SCOPES, type BrokerScope, type PanelContextScope, type SensitiveRationale } from './panel-scopes.js';
 import { isPanelAchievementCursor, parseRuntimeNetwork, parseWorkerMessage, runtimeHttpResponse, runtimeScopeResponse, allowedRuntimeRequest, type RuntimeNetwork, type RuntimeNode } from './panel-wire.js';
@@ -9,6 +11,9 @@ export interface PanelContext {
   readonly theme?: 'light' | 'dark';
   readonly locale?: string;
   readonly profile?: { readonly login: string };
+  /** Optional verified host snapshot. Missing grants are not assumed for an
+   * explicitly grant-aware host; the broker still revalidates every request. */
+  readonly grantedScopes?: readonly PanelContextScope[];
 }
 export interface PanelTransport {
   postMessage(data: unknown): void;
@@ -26,6 +31,13 @@ export interface ScopeResults {
   'catalog:extensions:public:read': { total: number; items: { title: string; description: string }[] };
   'playlists:owner:count:read': { count: number };
   'blog:drafts:count:read': { count: number };
+  'achievements:public:read': { items: PanelAchievementDisplay[] };
+  'cards:showcase:read': { items: PanelCardDisplay[] };
+  'cards:showcase:own:read': { items: PanelCardDisplay[]; visible: boolean };
+  'sbr:leaderboard:read': { result: PanelRaceResult | null };
+  'sbr:history:read': { runs: PanelRaceHistory[] };
+  'profile:statistics:read': { metrics: PanelMetric[] };
+  'profile:statistics:own:read': { metrics: PanelMetric[] };
 }
 
 /** The capability-related part of existing reviewed panel metadata, not an authorization grant. */
@@ -85,9 +97,9 @@ const wireId = /^[a-zA-Z0-9_-]{1,64}$/;
 
 function parseContext(input: unknown, permissions: readonly PanelContextScope[]): PanelContext | null {
   const value = record(input);
-  if (!value || !exact(value, ['layoutMode'], ['theme', 'locale', 'profile']) ||
+  if (!value || !exact(value, ['layoutMode'], ['theme', 'locale', 'profile', 'grantedScopes']) ||
     (value['layoutMode'] !== 'grid' && value['layoutMode'] !== 'list')) return null;
-  const result: { layoutMode: 'grid' | 'list'; theme?: 'light' | 'dark'; locale?: string; profile?: { login: string } } = { layoutMode: value['layoutMode'] };
+  const result: { layoutMode: 'grid' | 'list'; theme?: 'light' | 'dark'; locale?: string; profile?: { login: string }; grantedScopes?: readonly PanelContextScope[] } = { layoutMode: value['layoutMode'] };
   if (Object.hasOwn(value, 'theme')) {
     if (!permissions.includes('ui:theme:read') || (value['theme'] !== 'light' && value['theme'] !== 'dark')) return null;
     result.theme = value['theme'];
@@ -101,6 +113,15 @@ function parseContext(input: unknown, permissions: readonly PanelContextScope[])
     if (!permissions.includes('profile:public:read') || !profile || !exact(profile, ['login']) ||
       !boundedText(profile['login'], 80, 1)) return null;
     result.profile = Object.freeze({ login: profile['login'] });
+  }
+  if (Object.hasOwn(value, 'grantedScopes')) {
+    const grants = value['grantedScopes'];
+    if (!Array.isArray(grants) || new Set(grants).size !== grants.length ||
+        !grants.every(scope => permissions.includes(scope))) return null;
+    if ((result.theme !== undefined && !grants.includes('ui:theme:read')) ||
+        (result.locale !== undefined && !grants.includes('ui:locale:read')) ||
+        (result.profile !== undefined && !grants.includes('profile:public:read'))) return null;
+    result.grantedScopes = Object.freeze([...grants] as PanelContextScope[]);
   }
   return Object.freeze(result);
 }
@@ -160,6 +181,11 @@ export class PanelApp {
   }
 
   getContext(): PanelContext | null { return this.#disposed ? null : this.#context; }
+  /** The host may omit this snapshot for older brokers; never infer sensitive
+   * authorization without an explicit grant-aware host. */
+  hasGrantedScope(scope: PanelContextScope): boolean {
+    return this.#context?.grantedScopes?.includes(scope) === true;
+  }
   /** This checks the declared local scope, not the current server-side grant. */
   hasDeclaredScope(scope: PanelContextScope): boolean { return this.#permissions.includes(scope); }
 
@@ -180,7 +206,8 @@ export class PanelApp {
   }
 
   getData<K extends BrokerScope>(scope: K, ...options: K extends 'achievements:definitions:read:all' ? [options?: { cursor?: string }] : []): Promise<ScopeResults[K]> {
-    if (!BROKER_SCOPES.includes(scope) || !this.hasDeclaredScope(scope)) return Promise.reject(new Error('panel_scope_denied'));
+    if (!BROKER_SCOPES.includes(scope) || !this.hasDeclaredScope(scope) ||
+        (this.#context?.grantedScopes !== undefined && !this.hasGrantedScope(scope))) return Promise.reject(new Error('panel_scope_denied'));
     const raw = options[0];
     const page = raw === undefined ? undefined : record(raw);
     if (options.length > 1 || (options.length && scope !== 'achievements:definitions:read:all') ||
