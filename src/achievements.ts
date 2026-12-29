@@ -172,6 +172,69 @@ export function createAchievementCatalog<const Id extends string>(definitions: r
   return Object.freeze({ getDefinition, list: () => list, read });
 }
 
+/** Typed rule implementation supplied by reviewed local TS/JS. Its result
+ * is a proposal, never a receipt, identity, durable progress or award. */
+export type AchievementConditionResult = Readonly<{ progress: number; unlocked: boolean }>;
+export type AchievementCondition<Evidence> = (evidence: Readonly<Evidence>) => number | boolean | AchievementConditionResult;
+
+export interface AchievementProgressProposal<Id extends string = string> {
+  readonly id: Id;
+  readonly progress: number;
+  readonly completed: boolean;
+  /** Independent proposed unlock; false is never a revocation command. */
+  readonly unlocked: boolean;
+}
+
+export const ACTIVITY_ACHIEVEMENT_LIMIT = 100;
+
+/** Bind reviewed declarative definitions to local implementation functions.
+ * No generated-only metadata requirement or repository code execution in API.
+ * Purity and evidence validity are the reviewed caller's responsibilities. */
+export function createRuleCatalog<Evidence, const Id extends string = string>(
+  metadata: readonly AchievementDefinition<Id>[],
+  rules: Readonly<Record<NoInfer<Id>, AchievementCondition<Evidence>>>,
+) {
+  if (!Array.isArray(metadata) || metadata.length < 1 || metadata.length > ACTIVITY_ACHIEVEMENT_LIMIT) {
+    throw new RangeError('invalid_activity_achievement_catalog');
+  }
+  const entries = new Map<Id, { readonly definition: AchievementDefinition<Id>; readonly calculate: AchievementCondition<Evidence> }>();
+  const ruleMap = record(rules);
+  if (!ruleMap) throw new TypeError('invalid_achievement_rules');
+  const definitions = Object.freeze(Array.from<AchievementDefinition<Id>>(metadata).map(item => defineActivityAchievement<Id>(item)));
+  const ids = definitions.map(definition => definition.id);
+  if (new Set(ids).size !== ids.length) throw new TypeError('duplicate_achievement_id');
+  if (!exact(ruleMap, ids) || !Object.values(ruleMap).every(value => typeof value === 'function')) {
+    throw new TypeError('invalid_achievement_rules');
+  }
+  for (const definition of definitions) {
+    entries.set(definition.id, Object.freeze({ definition, calculate: rules[definition.id] }));
+  }
+  function evaluateOne(id: Id, evidence: Readonly<Evidence>): AchievementProgressProposal<Id> {
+    const entry = entries.get(id);
+    if (!entry) throw new RangeError('unknown_achievement_id');
+    const calculate = entry.calculate;
+    const proposed = calculate(evidence);
+    const explicit = typeof proposed === 'object' && proposed !== null ? record(proposed) : null;
+    if (typeof proposed === 'object' &&
+        (!explicit || !exact(explicit, ['progress', 'unlocked']) || typeof explicit['unlocked'] !== 'boolean')) {
+      throw new TypeError('invalid_achievement_condition_result');
+    }
+    const progress = checkedProgress(
+      explicit ? explicit['progress'] :
+        proposed === true ? entry.definition.progress.target : proposed === false ? 0 : proposed,
+      entry.definition.progress,
+    );
+    const completed = progress === entry.definition.progress.target;
+    return Object.freeze({ id, progress, completed, unlocked: explicit ? explicit['unlocked'] as boolean : completed });
+  }
+  return Object.freeze({
+    listDefinitions: (): readonly AchievementDefinition<Id>[] => definitions,
+    evaluateOne,
+    evaluate: (evidence: Readonly<Evidence>): readonly AchievementProgressProposal<Id>[] =>
+      Object.freeze(definitions.map(({ id }) => evaluateOne(id, evidence))),
+  });
+}
+
 /** A server-bound namespace is implicit. Never accept a raw account ID;
  * cross-user access uses a host-issued opaque authorization reference. */
 export type AchievementSubject = Readonly<{ kind: 'self' } | { kind: 'authorized'; reference: string }>;
@@ -335,6 +398,7 @@ const achievements = Object.freeze({
   define: defineAchievement,
   newAchievement: <const Id extends string>(id: Id) => new AchievementBuilder(id),
   catalog: createAchievementCatalog,
+  createRuleCatalog,
   localize: localizeAchievementText,
   scopes: ACHIEVEMENT_SCOPES,
   connectHost: connectScopedAchievementHost,

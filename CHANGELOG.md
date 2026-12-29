@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.0
+
+- Add typed TS/JS rule bindings against reviewed declarative JSON achievement definitions, exact coverage checks, and immutable bounded progress proposals.
+- Preserve the v2 reviewed manifest contract and scoped host authorization; no arbitrary remote rule execution, new grants, or worker authority.
+
 ## 0.7.0
 
 - Breaking: replace root and Node aggregate imports and named service aliases with independent default subpath imports.

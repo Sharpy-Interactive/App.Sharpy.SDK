@@ -53,3 +53,30 @@ const state = await host.getState('first-run'); // current authorized subject on
 ```
 
 No edit/delete/archive operation exists: the same stable achievement ID remains attached to its activity, and metadata updates only from the latest reviewed repository release. The host resolves current metadata/revision for all viewers, preserving existing progress/awards. Creation must match the full definition against the exact currently reviewed artifact’s declarative catalog and bound activity namespace before persistence. It cannot register arbitrary runtime definitions or mutate an existing definition; writes use idempotency keys bound to the correct app, subject and operation. List pagination accepts a host cursor with 100 items max, definitions are immutable validated records and progress returns only minimal state, not identity or definition metadata. Missing method/scope and malformed/foreign responses reject. Host validates target caps, stored progress rule, event/award receipt, quotas, consent and moderation; SDK cannot persist data. Local catalogs are strictly read-only; scoped trusted host bindings must never be exposed to untrusted workers.
+
+
+## Activity achievement implementation in TypeScript (0.8.0)
+
+Declare IDs, localized title/description and progress kind/target in the existing v2 activity JSON. Implement the actual branching logic in your TS/JS module. Bind validated metadata to an exact set of typed condition functions:
+
+```ts
+import achievements from '@sharpichka/sdk/achievements';
+import activities from '@sharpichka/sdk/activities';
+import metadata from './sharpy.activity.json' with { type: 'json' };
+
+type Evidence = Readonly<{ finished: boolean; banned: boolean; position: number }>;
+const definitions = activities.openManifest(metadata).toJSON().achievements ?? [];
+const rules = achievements.createRuleCatalog<Evidence>(definitions, {
+  winner: event => {
+    if (!event.finished || event.banned) return false;
+    return event.position === 1;
+  },
+});
+const proposal = rules.evaluateOne('winner', {finished:true,banned:false,position:1});
+```
+
+The example assumes the JSON declares the `winner` achievement. Each declared ID requires exactly one callback; duplicate metadata, missing rules, extra rules, non-functions and malformed definitions reject. For a compile-time literal ID union supply the second generic parameter; the runtime exact coverage check always applies. `listDefinitions()` returns immutable metadata in declaration order. See [complete JSON](../../../examples/activity-achievements.json) and [TS implementation](../../../examples/activity-achievements.ts).
+
+`evaluate(evidence)` returns read-only `{id,progress,completed,unlocked}` proposals; `evaluateOne(id,evidence)` selects a definition. A true/false condition maps to target/zero; numeric progress must be finite, within the declared target and integral for counters. For a rule whose unlock condition is independent from target completion, return the exact object `{progress:number,unlocked:boolean}` (a valid finish may unlock at zero or partial progress). A false proposal never implies revoke/reset: the host applies its own monotonic and authorization rules. Callback errors and invalid progress propagate without awarding anything. Conditions should be pure and use explicit evidence; the SDK does not sandbox arbitrary callbacks or verify evidence. The proposal is not stored progress, an entitlement, identity or an authority receipt.
+
+**Host boundary:** do not run imported repository TS/JS in the platform API process. Review the immutable JSON metadata and actual artifact, and independently verify trusted first-party event or server-side evidence before updating durable progress or granting anything. A worker evaluation never establishes authority. Existing reviewed manifests remain compatible, and all scope and receipt requirements continue unchanged.

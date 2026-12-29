@@ -29,7 +29,7 @@ Open the template on GitHub, choose **Use this template → Create a new reposit
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.7.0
+npm install --save-exact @sharpichka/sdk@0.8.0
 ```
 
 Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.

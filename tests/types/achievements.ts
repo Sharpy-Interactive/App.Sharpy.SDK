@@ -40,3 +40,23 @@ void scopedHost.updateDefinition({ id:'first-run', title:'New', description:'New
 void scopedHost.archiveDefinition('first-run', 0, 'event:1');
 // @ts-expect-error all-achievement scope is not an activity scope
 activity.setScopes(['activity:launch:account','achievements:definitions:read:all']);
+
+
+type RunEvidence = Readonly<{ finished: boolean; place: number }>;
+const definitions = [achievements.newAchievement('winner').title('Winner').description('Win a run').counter(1).build()] as const;
+const authored = achievements.createRuleCatalog<RunEvidence, 'winner'>(definitions, {
+  winner: evidence => ({ progress: evidence.place === 1 ? 1 : 0, unlocked: evidence.finished }),
+});
+const proposals = authored.evaluate({finished:true,place:1});
+const id: 'winner' | undefined = proposals[0]?.id;
+void id;
+// @ts-expect-error evidence fields required
+authored.evaluate({finished:true});
+// @ts-expect-error unknown achievement
+authored.evaluateOne('other', {finished:true,place:1});
+// @ts-expect-error local proposals do not grant
+void authored.grant('winner');
+// @ts-expect-error missing rule
+achievements.createRuleCatalog<RunEvidence, 'winner'>(definitions, {});
+// @ts-expect-error extra rule
+achievements.createRuleCatalog<RunEvidence, 'winner'>(definitions, {winner: () => true, other: () => false});

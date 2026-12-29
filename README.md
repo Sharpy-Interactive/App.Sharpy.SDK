@@ -40,7 +40,7 @@ Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.7.0
+npm install --save-exact @sharpichka/sdk@0.8.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, choose a reviewed immutable Git commit:
@@ -241,3 +241,7 @@ Define immutable catalogs with localized metadata and counter/threshold progress
 ## Hosted activity worker (0.5.0)
 
 `activityWorker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).
+
+## Activity achievement rules (0.8)
+
+Declare IDs, localized title/description and progress kind/target in the existing reviewed JSON manifest. Implement conditions in TS/JS using `achievements.createRuleCatalog<YourEvidence, YourId>(definitions, rules)`. Every declared ID needs exactly one function; additional IDs are rejected. `catalog.evaluate(evidence)` and `evaluateOne(id,evidence)` return local bounded progress and independent unlock proposals only (explicit `{progress,unlocked}` can unlock before the target, but false never commands a reset/revoke). The API never executes imported repository callbacks, and workers cannot award themselves anything. See the [declarative metadata](examples/activity-achievements.json) and [implementation](examples/activity-achievements.ts).

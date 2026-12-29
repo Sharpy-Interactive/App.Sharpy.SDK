@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "id": "race",
+  "name": {"en":"Race","ru":"Забег","uk":"Забіг","be":"Забег"},
+  "description": {"en":"Race","ru":"Забег","uk":"Забіг","be":"Забег"},
+  "sdkVersion": "1",
+  "entrypoint":"dist/race.js",
+  "views":["overview"],
+  "availability":{"kind":"permanent"},
+  "scopes":["activity:launch:account","achievements:definitions:create:activity"],
+  "scopeJustifications":{"achievements:definitions:create:activity":"Publish reviewed race achievement metadata"},
+  "achievements":[
+    {
+      "id":"winner",
+      "title":{"en":"Winner","ru":"Победитель"},
+      "description":{"en":"Finish in first place","ru":"Финишировать первым"},
+      "progress":{"kind":"counter","target":1}
+    },
+    {
+      "id":"three-runs",
+      "title":{"en":"Three runs","ru":"Три забега"},
+      "description":{"en":"Finish three runs","ru":"Финишировать трижды"},
+      "progress":{"kind":"counter","target":3}
+    }
+  ]
+}

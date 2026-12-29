@@ -1,6 +1,6 @@
 import { ACTIVITY_SCOPES, SENSITIVE_ACTIVITY_SCOPES, effectiveActivityScopes, parseActivityScopes, parseActivityScopeJustifications,
   type ActivityScope, type ActivityScopeJustifications, type ActivityLaunchMode } from './activity-scopes.js';
-import { defineActivityAchievement, type AchievementDefinition } from './achievements.js';
+import { ACTIVITY_ACHIEVEMENT_LIMIT, defineActivityAchievement, type AchievementDefinition } from './achievements.js';
 import { parseRuntimeNetwork, type RuntimeNetwork } from './panel-wire.js';
 import { SDK_VERSION, exact, isSlug, localeText, record, utcTime, type Locale, type LocalizedText } from './core.js';
 
@@ -24,7 +24,7 @@ interface ActivityManifestMetadata {
 /** An activity's icon is an inert package-relative asset, independently
  * reviewed and verified by the host inventory. Not a generic URL/asset slug. */
 export type ActivityAchievementDefinition = AchievementDefinition;
-export const ACTIVITY_ACHIEVEMENT_LIMIT = 100;
+export { ACTIVITY_ACHIEVEMENT_LIMIT } from './achievements.js';
 export function parseActivityAchievements(input: unknown): readonly ActivityAchievementDefinition[] | null {
   if (!Array.isArray(input) || input.length < 1 || input.length > ACTIVITY_ACHIEVEMENT_LIMIT) return null;
   const result: ActivityAchievementDefinition[] = [];
