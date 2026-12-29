@@ -56,7 +56,7 @@ function matchesRule<Role extends string>(
 /** Match every trusted identity dimension before binding external evidence to a request. */
 export function matchesScope<Keys extends string>(
   expected: Readonly<Record<Keys, string | undefined>>,
-  evidence: Readonly<Record<Keys, string | undefined>>,
+  evidence: Readonly<Record<NoInfer<Keys>, string | undefined>>,
 ): boolean {
   const keys = Object.keys(expected) as Keys[];
   return (
