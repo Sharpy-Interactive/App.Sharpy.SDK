@@ -11,11 +11,7 @@
 | activities | getManifestPath() | string |
 | | openManifest(input: unknown) | Activity |
 | | tryOpenManifest(input: unknown) | Activity или null |
-| | newActivity(id: string) | ActivityBuilder |
-| ActivityBuilder | setName(LocalizedText), setDescription(LocalizedText), setEntrypoint(string) | this |
-| | setViews(readonly string[]), setImmersiveViews(readonly string[]) | this |
-| | setScopes(scopes), setScopeJustifications(map), clearScopeJustifications(), setAchievements(definitions), clearAchievements(), setPermanent(), setSeasonal(start,end) | this |
-| | build() | Activity |
+| | define(config: ActivityDefinition) | Activity |
 | Activity | getId(), getEntrypoint() | string |
 | | getName(locale?), getDescription(locale?) | string |
 | | getViews(), getImmersiveViews() | копии readonly string[] |

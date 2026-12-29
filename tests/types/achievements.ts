@@ -28,18 +28,20 @@ void scopedHost.getState('first-run', 'account-id');
 void scopedHost.unlock('first-run', { kind: 'self' });
 // @ts-expect-error arbitrary identity fields are prohibited
 void scopedHost.grant('first-run', { kind: 'authorized', userId: 'private' }, { receipt: 'server:proof' }, 'event:1');
-const activity = activities.newActivity('first-run').setScopes(['activity:launch:account','achievements:progress:read:self']);
+const resource=(locale:string)=>({locale,name:'Run',description:'Race'});
+const activityDefinition={id:'first-run',locales:{en:resource('en'),ru:resource('ru'),uk:resource('uk'),be:resource('be')},views:['overview'],availability:{kind:'permanent' as const}};
+const activity=activities.define({...activityDefinition,scopes:['activity:launch:account','achievements:progress:read:self']});
+void activity;
 // @ts-expect-error invalid scope
-activity.setScopes(['achievements:all']);
+activities.define({...activityDefinition,scopes:['achievements:all']});
 // @ts-expect-error removed v1 builder
-activity.setRequiresAccount(true);
-
+activities.newActivity('legacy');
 // @ts-expect-error metadata changes belong to reviewed repository versions
 void scopedHost.updateDefinition({ id:'first-run', title:'New', description:'New', progress:{kind:'counter',target:1} }, 0, 'event:1');
 // @ts-expect-error no SDK archive/deletion API
 void scopedHost.archiveDefinition('first-run', 0, 'event:1');
 // @ts-expect-error all-achievement scope is not an activity scope
-activity.setScopes(['activity:launch:account','achievements:definitions:read:all']);
+activities.define({...activityDefinition,scopes:['activity:launch:account','achievements:definitions:read:all']});
 
 
 type RunEvidence = Readonly<{ finished: boolean; place: number }>;

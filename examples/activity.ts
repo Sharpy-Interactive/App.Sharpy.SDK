@@ -1,14 +1,21 @@
 import activities from '@sharpichka/sdk/activities';
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
 
-export const winterPuzzle = activities.newActivity('winter-puzzle')
-  .setName({ ru: 'Зимняя головоломка', en: 'Winter puzzle', uk: 'Зимова головоломка', be: 'Зімовая галаваломка' })
-  .setDescription({ ru: 'Демонстрационный манифест', en: 'Example manifest', uk: 'Демонстраційний маніфест', be: 'Дэманстрацыйны маніфест' })
-  .setEntrypoint('dist/activity.js')
-  .setViews(['overview', 'game'])
-  .setImmersiveViews(['game'])
-  .setScopes(['activity:launch:account'])
-  .setSeasonal('2026-12-01T00:00:00Z', '2027-01-15T00:00:00Z')
-  .build();
+export const winterPuzzle = activities.define({
+  id: 'winter-puzzle',
+  locales: { en, ru, uk, be },
+  views: ['overview', 'game'],
+  immersiveViews: ['game'],
+  scopes: ['activity:launch:account'],
+  availability: {
+    kind: 'seasonal',
+    startsAt: new Date(Date.UTC(2026, 11, 1)),
+    endsAt: new Date(Date.UTC(2027, 0, 15)),
+  },
+});
 
 // Metadata only. Save JSON at sharpy.activity.json; the host reviews immutable revisions.
 export const manifest = JSON.stringify(winterPuzzle, null, 2);

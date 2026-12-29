@@ -1,3 +1,4 @@
+import { activityConfig, translations } from './activity-config-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -42,13 +43,13 @@ test('rejects invalid declarations and enforces exact bounded sensitive rational
 });
 
 test('new builder emits v2; immutable historical v1 cannot enter the new-package parser', () => {
-  const builder = activities.newActivity('example').setName(manifest.name).setDescription(manifest.description)
-    .setEntrypoint(manifest.entrypoint);
-  assert.deepEqual(builder.build().getScopes(), [account]);
-  assert.equal(builder.build().toJSON().schemaVersion, 2);
-  assert.equal('requiresAccount' in builder.build().toJSON(), false);
-  assert.throws(() => builder.setScopes([account, write]).build(), /invalid_activity_manifest/);
-  assert.deepEqual(builder.setScopeJustifications(justifications).build().getScopeJustifications(), justifications);
+  const config=activityConfig({id:'example',availability:{kind:'permanent'}});
+  const defined=activities.define(config);
+  assert.deepEqual(defined.getScopes(), [account]);
+  assert.equal(defined.toJSON().schemaVersion, 2);
+  assert.equal('requiresAccount' in defined.toJSON(), false);
+  assert.throws(() => activities.define({...config,scopes:[account,write]}), /invalid_activity_manifest/);
+  assert.deepEqual(activities.define({...config,scopes:[account,write],scopeJustifications:justifications}).getScopeJustifications(), justifications);
   const old = { ...manifest, schemaVersion: 1, requiresAccount: true }; delete old.scopes;
   assert.equal(activities.tryOpenManifest(old), null);
   assert.deepEqual(activities.readReviewedLegacyManifest(old), old);
@@ -74,9 +75,11 @@ test('reviewed manifest definitions are bounded, unique, activity-scoped, inert 
     [{...def,progress:{kind:'counter',target:0.1}}], [{...def,title:{ru:'Только'}}],[{...def,accountId:'private'}]]) {
     assert.equal(activities.tryOpenManifest({...scoped,achievements}),null);
   }
-  const builder=activities.newActivity('first-run').setName(manifest.name).setDescription(manifest.description)
-    .setEntrypoint(manifest.entrypoint).setScopes([account,create]).setScopeJustifications(scoped.scopeJustifications)
-    .setAchievements([def]);
-  assert.deepEqual(builder.build().getAchievements(),[def]);
-  assert.equal('achievements' in builder.clearAchievements().build().toJSON(),false);
+  const config=activityConfig({id:'first-run',scopes:[account,create],scopeJustifications:scoped.scopeJustifications});
+  const translated=activities.define({...config,
+    locales:translations({'first-run':{title:'First run',description:'A verified run'}}),
+    achievements:[{id:'first-run',progress:def.progress}]});
+  assert.equal(translated.getAchievements()[0].title.en,'First run');
+  assert.equal('achievements' in activities.define(config).toJSON(),false);
+
 });

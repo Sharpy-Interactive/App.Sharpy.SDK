@@ -9,21 +9,29 @@
 ```ts
 import activities from '@sharpichka/sdk/activities';
 
-const activity = activities.newActivity('winter-puzzle')
-  .setName({ ru: 'Зима', en: 'Winter', uk: 'Зима', be: 'Зіма' })
-  .setDescription({ ru: 'Пазл', en: 'Puzzle', uk: 'Пазл', be: 'Пазл' })
-  .setEntrypoint('dist/activity.js')
-  .setViews(['overview', 'game'])
-  .setImmersiveViews(['game'])
-  .setScopes(['activity:launch:account'])
-  .setPermanent()
-  .build();
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
+
+const activity = activities.define({
+  id: 'winter-puzzle',
+  locales: { en, ru, uk, be },
+  views: ['overview', 'game'],
+  immersiveViews: ['game'],
+  scopes: ['activity:launch:account'],
+  availability: {
+    kind: 'seasonal',
+    startsAt: new Date(Date.UTC(2026, 11, 1)),
+    endsAt: new Date(Date.UTC(2027, 0, 15)),
+  },
+});
 
 console.log(activity.getId(), activity.getName('ru'));
 const json = JSON.stringify(activity, null, 2);
 ```
 
-Для сезонной доступности используйте `setSeasonal(startsAt, endsAt)` с полуоткрытым интервалом UTC: начало включено, конец исключён. `isAvailable(account, now?)` определяет локальную доступность, но не права доступа.
+Создайте четыре файла `locales/en.json`, `ru.json`, `uk.json` и `be.json`. Каждый содержит `{ "locale": "ru", "name": "Зимняя головоломка", "description": "Демо" }` с соответствующим маркером языка. Импорт выполняется при сборке, без загрузки файлов по произвольным ссылкам во время работы. Для постоянной активности используйте `availability: { kind: 'permanent' }`. Сезонная активность задаётся объектами Date и полуоткрытым интервалом (начало включено, конец исключён), в манифесте сериализуется UTC ISO. `isAvailable(account, now?)` определяет доступность, но не права доступа. Исходная точка входа фиксирована: `worker/activity.ts` собирается в `dist/worker/activity.js`. В авторской конфигурации поле entrypoint не указывается.
 
 `activities.openManifest(input)` проверяет данные или выбрасывает `invalid_activity_manifest`. `tryOpenManifest(input)` возвращает null для неверного манифеста и удобен в формах. `activity.toJSON()` возвращает независимую копию: её изменение не влияет на Activity.
 
@@ -59,7 +67,7 @@ const json = JSON.stringify(activity, null, 2);
 
 ### Декларация сети (0.4.0)
 
-`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` задаёт предлагаемые белые списки на проверку; `clearNetwork()` удаляет декларацию. Если поле отсутствует, доступ запрещён по умолчанию; необязательное поле отсутствует и в JSON v2. `getNetwork()` возвращает защитную копию (пустые списки при отсутствии). Как у панелей: точные канонические HTTPS URL без учётных данных и фрагментов, уникальные адреса, максимум 20 на категорию, для HTTP только GET/POST. Декларация не выдаёт доступа к сети; импортируемые активности остаются метаданными до отдельного допуска хостом. Изоляция, CSP, проверка адресов и авторизация брокера обязательны.
+Необязательное поле конфигурации `network: {images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]}` задаёт белые списки на проверку; для удаления декларации не указывайте поле. Если поле отсутствует, доступ запрещён по умолчанию; необязательное поле отсутствует и в JSON v2. `getNetwork()` возвращает защитную копию (пустые списки при отсутствии). Как у панелей: точные канонические HTTPS URL без учётных данных и фрагментов, уникальные адреса, максимум 20 на категорию, для HTTP только GET/POST. Декларация не выдаёт доступа к сети; импортируемые активности остаются метаданными до отдельного допуска хостом. Изоляция, CSP, проверка адресов и авторизация брокера обязательны.
 
 ### SDK размещённого Worker v1 (0.5.0)
 
@@ -147,26 +155,33 @@ const status = await client.invoke('status', undefined);
 ```ts
 import activities from '@sharpichka/sdk/activities';
 
-const activity = activities.newActivity('scoreboard')
-  .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
-  .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
-  .setEntrypoint('dist/activity.js')
-  .setScopes(['activity:launch:guest', 'activity:launch:account',
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
+
+const activity = activities.define({
+  id: 'scoreboard',
+  locales: { en, ru, uk, be },
+  views: ['overview'],
+  scopes: ['activity:launch:guest', 'activity:launch:account',
     'achievements:definitions:read:activity', 'achievements:progress:read:self',
-    'achievements:progress:write:self'])
-  .setScopeJustifications({
-    'achievements:progress:write:self':'Учёт завершённых раундов, проверенных сервером.',
-  }).build();
+    'achievements:progress:write:self'],
+  scopeJustifications: {
+    'achievements:progress:write:self': 'Record server-verified completed rounds.',
+  },
+  availability: { kind: 'permanent' },
+});
 console.log(activity.getEffectiveScopes('guest')); // гостевой запуск и чтение определений
 ```
 
 Объявите один или оба независимых режима запуска. Гостю доступны публичные определения достижений внутри активности, но не личность пользователя или прогресс. Для остальных прав требуется запуск с аккаунтом; при гостевом запуске даже в двойном режиме все такие скоупы отфильтровываются. Авторизованный зритель может явно выбрать гостевой запуск, если хост предлагает такой вариант. SDK определяет только верхнюю границу, заявленную разработчиком; хост отдельно проверяет выбранный режим и сессию, неизменяемый проверенный манифест, согласие и актуальные права. Ключи карты пояснений точно соответствуют чувствительным скоупам; обычный непустой текст (1–500 символов), без внешних пробелов, управляющих и bidi-символов. При отсутствии чувствительных прав карта отсутствует. Полный каталог в [руководстве по достижениям](Achievements.md).
 
-Поле `requiresAccount` манифеста v1 больше не принимается методом `openManifest` и новым билдером. `readReviewedLegacyManifest(input)` читает метаданные v1 только для хоста, предварительно проверившего уже модерированную неизменяемую запись. Оно возвращает прежнюю форму, не выдаёт скоупы и не позволяет импортировать новую версию в обход проверки. Новая версия должна использовать v2 и пройти модерацию. У размещённого Worker нет доступа к личности, команд записи достижений или произвольного брокера.
+Поле `requiresAccount` манифеста v1 больше не принимается методом `openManifest` и новой декларативной конфигурацией. `readReviewedLegacyManifest(input)` читает метаданные v1 только для хоста, предварительно проверившего уже модерированную неизменяемую запись. Оно возвращает прежнюю форму, не выдаёт скоупы и не позволяет импортировать новую версию в обход проверки. Новая версия должна использовать v2 и пройти модерацию. У размещённого Worker нет доступа к личности, команд записи достижений или произвольного брокера.
 
 ### Декларативные метаданные достижений
 
-Проверяемый манифест активности может содержать `achievements` (1–100 уникальных стабильных ID). Метаданные можно создать через `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Завершить подтверждённый забег.').counter(1).icon('assets/first-run.webp').build()])`. Объявите `achievements:definitions:create:activity` с пояснением. Название ≤120 / описание ≤1000, обычные строки без внешних пробелов или локализованные объекты с обязательным английским. Цель счётчика — безопасное положительное целое, порога — конечное положительное число. Иконка необязательна, только относительный путь к PNG/JPG/JPEG/WEBP (≤240 символов и ≤8 компонентов); хост проверяет точный проверяемый инвентарь и тип содержимого. Если формат пакета не допускает инертных ресурсов, не указывайте иконку: используется стандартная. Внешние URL, SVG, выход из каталога, исполняемые ресурсы запрещены.
+Проверяемый манифест активности может содержать `achievements` (1–100 уникальных стабильных ID). В авторской конфигурации объявите `achievements: [{id:'first-run',progress:{kind:'counter',target:1},icon:'assets/first-run.webp'}]`. В каждом файле перевода укажите ровно эти ID в объекте `achievements` с полями `title` и `description`. Объявите `achievements:definitions:create:activity` с пояснением. Название ≤120 / описание ≤1000, обычные строки без внешних пробелов или локализованные объекты с обязательным английским. Цель счётчика — безопасное положительное целое, порога — конечное положительное число. Иконка необязательна, только относительный путь к PNG/JPG/JPEG/WEBP (≤240 символов и ≤8 компонентов); хост проверяет точный проверяемый инвентарь и тип содержимого. Если формат пакета не допускает инертных ресурсов, не указывайте иконку: используется стандартная. Внешние URL, SVG, выход из каталога, исполняемые ресурсы запрещены.
 
 Хост связывает определение со стабильным ID активности и достижения; при новой версии репозитория проверяет сохранение типа и цели прогресса. Только проверенная новая версия может изменить название, описание или иконку для старых обладателей. Обновление метаданных или повторное добавление ID не сбрасывает прогресс/награды. Методов редактирования, архивации или удаления в SDK нет.
 

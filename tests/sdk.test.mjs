@@ -1,3 +1,4 @@
+import { activityConfig } from './activity-config-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -245,29 +246,22 @@ test('each public service is a frozen default subpath, with no aggregate or lega
     assert.equal(Object.hasOwn(module,'sharpy'),false,name);
     assert.equal(Object.hasOwn(module,name),false,name);
   }
-  for(const [name,method] of [['activities','newActivity'],['console','newScript'],['panels','connect'],['bot','connect'],['tricks','connect'],['permissions','create'],['queue','create'],['player','create'],['state','createScheduler'],['achievements','newAchievement'],['activity-worker','createApp'],['activity-overlay','parseEffect'],['activity-operations','bind']]){
+  for(const [name,method] of [['activities','define'],['console','newScript'],['panels','connect'],['bot','connect'],['tricks','connect'],['permissions','create'],['queue','create'],['player','create'],['state','createScheduler'],['achievements','newAchievement'],['activity-worker','createApp'],['activity-overlay','parseEffect'],['activity-operations','bind']]){
     assert.equal(typeof (await import('@sharpichka/sdk/'+name)).default[method],'function');
   }
   assert.equal(Object.hasOwn(await import('@sharpichka/sdk/types'),'default'),false);
 });
-test('fluent activity builder serializes the exact same wire shape; no mutating source', () => {
-  const builder=activitySdk.newActivity(manifest.id)
-    .setName(manifest.name).setDescription(manifest.description)
-    .setEntrypoint(manifest.entrypoint).setViews(manifest.views)
-    .setImmersiveViews(manifest.immersiveViews).setScopes(manifest.scopes)
-    .setSeasonal(manifest.availability.startsAt,manifest.availability.endsAt);
-  const activity=builder.build();
+test('declarative activity uses the exact wire shape and snapshots author dates/resources', () => {
+  const config=activityConfig();
+  const activity=activitySdk.define(config);
   assert(activity instanceof Activity);
   assert.deepEqual(JSON.parse(JSON.stringify(activity)),manifest);
   assert.equal(activity.getName('ru'),manifest.name.ru);
   const json=activity.toJSON(); json.views[0]='changed';json.availability.endsAt='changed';
+  config.locales.en.name='tamper';config.availability.startsAt.setUTCFullYear(2030);
   assert.deepEqual(activity.toJSON(),manifest);
-  builder.setPermanent(); assert.deepEqual(builder.build().getAvailability(),{kind:'permanent'});
-  assert.equal(activity.getAvailability().kind,'seasonal');
-  for (const id of ['sbr', 'all']) {
-    assert.equal(activitySdk.newActivity(id).setName(manifest.name)
-      .setDescription(manifest.description).setEntrypoint(manifest.entrypoint).build().getId(), id);
-  }
+  assert.deepEqual(activitySdk.define(activityConfig({availability:{kind:'permanent'}})).getAvailability(),{kind:'permanent'});
+  for(const id of ['sbr','all']) assert.equal(activitySdk.define(activityConfig({id})).getId(),id);
 });
 test('Panel fluent builder renders identical protocol using callback-provided app', () => {
   let appFromInit;
@@ -367,10 +361,9 @@ test('activities network allowlist is optional, exact and copied', () => {
     {...empty,images:Array.from({length:21},(_,i)=>'https://example.com/'+i)},
     {...empty,images:Array(1)}, {...empty,http:[{url:'https://example.com/api',methods:Array(1)}]},
   ]) assert.equal(activitySdk.tryOpenManifest({...manifest,network}),null);
-  const builder = activitySdk.newActivity('demo-net').setName(manifest.name).setDescription(manifest.description)
-    .setEntrypoint(manifest.entrypoint).setNetwork(empty);
-  assert.deepEqual(builder.build().getNetwork(),empty);
-  assert.equal(Object.hasOwn(builder.clearNetwork().build().toJSON(),'network'),false);
+  assert.deepEqual(activitySdk.define(activityConfig({id:'demo-net',network:empty})).getNetwork(),empty);
+  assert.equal(Object.hasOwn(activitySdk.define(activityConfig()).toJSON(),'network'),false);
+
 });
 
 test('Panel all-public achievement definitions paginate; profile-selected progress is distinct and bounded', async () => {

@@ -1,3 +1,4 @@
+import { activityConfig, translations } from './activity-config-fixture.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import achievements from '@sharpichka/sdk/achievements';
@@ -8,11 +9,11 @@ const definition = (id, target = 1) => achievements.newAchievement(id)
 
 test('reviewed JSON definitions bind exact TS conditions without serializing or running them', () => {
   let calls = 0;
-  const manifest = activities.newActivity('race').setName({en:'Race',ru:'Забег',uk:'Забіг',be:'Забег'})
-    .setDescription({en:'Race',ru:'Забег',uk:'Забіг',be:'Забег'}).setEntrypoint('dist/race.js')
-    .setScopes(['activity:launch:account','achievements:definitions:create:activity'])
-    .setScopeJustifications({'achievements:definitions:create:activity':'Review the race definitions'})
-    .setAchievements([definition('eligible-winner'), definition('three-runs',3)]).build().toJSON();
+  const resources=translations({'eligible-winner':{title:'Run',description:'Finish a run'},'three-runs':{title:'Run',description:'Finish a run'}});
+  const manifest = activities.define(activityConfig({id:'race',locales:resources,
+    scopes:['activity:launch:account','achievements:definitions:create:activity'],
+    scopeJustifications:{'achievements:definitions:create:activity':'Review the race definitions'},
+    achievements:[{id:'eligible-winner',progress:{kind:'counter',target:1}},{id:'three-runs',progress:{kind:'counter',target:3}}]})).toJSON();
   const metadata = activities.openManifest(JSON.parse(JSON.stringify(manifest))).toJSON().achievements;
   const rules = {
     'eligible-winner': evidence => {
@@ -26,7 +27,7 @@ test('reviewed JSON definitions bind exact TS conditions without serializing or 
   rules['eligible-winner'] = () => true;
   const definitions = catalog.listDefinitions();
   assert.equal(calls, 0);
-  assert.deepEqual(definitions, [definition('eligible-winner'), definition('three-runs', 3)]);
+  assert.deepEqual(definitions, metadata);
   assert(Object.isFrozen(definitions)); assert(Object.isFrozen(definitions[0]));
   const evidence = {finished:true,disqualified:false,place:1,runs:2};
   assert.deepEqual(catalog.evaluate(evidence), [

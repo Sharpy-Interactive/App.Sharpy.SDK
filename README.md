@@ -29,7 +29,7 @@ import consoleSdk from '@sharpichka/sdk/console';
 
 const eventHooks = consoleSdk.getHookNames();
 const scopes = panels.getScopes();
-const draft = activities.newActivity('winter-puzzle');
+const manifestPath = activities.getManifestPath();
 ```
 
 Import only the service you need. Bot and Tricks have independent Node-only entry points. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. The npm package has no root aggregate and does not install a global `sharpy` object. Sharpy hosts may provide separate scoped objects for browser DevTools and hosted Console scripts.
@@ -76,20 +76,28 @@ The tests cover all public entry points, fluent serialization, strict protocol v
 
 ## Sharpy Activities SDK
 
-Use `activities` from the browser root or the independent entry point. Create a valid `Activity` by opening a manifest or building a draft:
+Use `activities` from the browser root or the independent entry point. Create a valid `Activity` from declarative configuration with imported translations, or open existing JSON:
 
 ```ts
 import activities from '@sharpichka/sdk/activities';
 
-const activity = activities.newActivity('winter-puzzle')
-  .setName({ ru: 'Зимняя головоломка', en: 'Winter puzzle', uk: 'Зимова головоломка', be: 'Зімовая галаваломка' })
-  .setDescription({ ru: 'Демо', en: 'Demo', uk: 'Демо', be: 'Дэма' })
-  .setEntrypoint('dist/activity.js')
-  .setViews(['overview', 'game'])
-  .setImmersiveViews(['game'])
-  .setScopes(['activity:launch:account'])
-  .setSeasonal('2026-12-01T00:00:00Z', '2027-01-15T00:00:00Z')
-  .build();
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
+
+const activity = activities.define({
+  id: 'winter-puzzle',
+  locales: { en, ru, uk, be },
+  views: ['overview', 'game'],
+  immersiveViews: ['game'],
+  scopes: ['activity:launch:account'],
+  availability: {
+    kind: 'seasonal',
+    startsAt: new Date(Date.UTC(2026, 11, 1)),
+    endsAt: new Date(Date.UTC(2027, 0, 15)),
+  },
+});
 
 const name = activity.getName('ru');
 const available = activity.isAvailable(true);
@@ -99,7 +107,7 @@ const manifest = JSON.stringify(activity, null, 2);
 
 Save the JSON as `sharpy.activity.json` in the repository root. Read existing JSON using `activities.openManifest(json)` (throws on invalid data) or `activities.tryOpenManifest(json)` (returns null). Obtain an independent serializable copy using `activity.toJSON()`. See the [complete file](examples/sharpy.activity.json) and [TypeScript example](examples/activity.ts).
 
-Activity manifest schema is v2; the SDK protocol version remains "1". All four locales (ru, en, uk, be), exact SDK version, relative JS/ESM entrypoint, one to 32 unique views including `overview`, optional subset of immersive views, an explicit launch scope and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
+Activity manifest schema is v2; the SDK protocol version remains "1". All four locale files (ru, en, uk, be) carry matching locale markers; the SDK compiles their reviewed localized fields and canonical Date values into the manifest. The source `worker/activity.ts` builds to the fixed generated `dist/worker/activity.js` entrypoint. Exact SDK version, one to 32 unique views including `overview`, optional subset of immersive views, an explicit launch scope and permanent or half-open UTC seasonal availability are required. IDs `sbr` and `all` are reserved.
 
 Declare `activity:launch:guest`, `activity:launch:account`, or both. Personal/progress and mutation scopes require account launch; guest mode retains only guest launch and public definition reads. The exact `scopeJustifications` map explains requested sensitive scopes. Host checks review, consent and current authorization independently. Historical v1 records may be inspected only with the explicit reviewed legacy metadata reader, never submitted as new packages.
 

@@ -3,7 +3,7 @@
   "coreRevision": "dc7fae50da61ba4f70818cc3748077f4f019b9c4",
   "files": {
     "src/achievements.ts": "3357c99d1c83d6706d704cf482f8bb5e7562c6d6e04498497191a83cbf8686a5",
-    "src/activities.ts": "912cf769d7432dd5b7d5808e6521eaa59458df6f99874fa03edbbe9e20bf7753",
+    "src/activities.ts": "4ef4f70a53f12932c66bffb08161f47b5e983d876609a93b41a1d791587511a4",
     "src/activity-operations.ts": "75049cad9f7f00780a7ee33c53d7a56cfc39f73866f2a5b5b8e20e3803177484",
     "src/activity-overlay.ts": "42d22b654631ff4312493fb100bdb2dacdab6d528d719d4757fc16d037a12550",
     "src/activity-scopes.ts": "c933aab441bf267cfd93d77d9712dc6b232cad30b4f77b9824fb7a82e2da97a9",

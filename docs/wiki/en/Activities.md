@@ -9,21 +9,29 @@ Activities are UI experiences opened by the site activity host. The SDK builds a
 ```ts
 import activities from '@sharpichka/sdk/activities';
 
-const activity = activities.newActivity('winter-puzzle')
-  .setName({ ru: 'Зима', en: 'Winter', uk: 'Зима', be: 'Зіма' })
-  .setDescription({ ru: 'Пазл', en: 'Puzzle', uk: 'Пазл', be: 'Пазл' })
-  .setEntrypoint('dist/activity.js')
-  .setViews(['overview', 'game'])
-  .setImmersiveViews(['game'])
-  .setScopes(['activity:launch:account'])
-  .setPermanent()
-  .build();
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
+
+const activity = activities.define({
+  id: 'winter-puzzle',
+  locales: { en, ru, uk, be },
+  views: ['overview', 'game'],
+  immersiveViews: ['game'],
+  scopes: ['activity:launch:account'],
+  availability: {
+    kind: 'seasonal',
+    startsAt: new Date(Date.UTC(2026, 11, 1)),
+    endsAt: new Date(Date.UTC(2027, 0, 15)),
+  },
+});
 
 console.log(activity.getId(), activity.getName('en'));
 const json = JSON.stringify(activity, null, 2);
 ```
 
-Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclusive, end exclusive, UTC only. Use `isAvailable(account, now?)` to decide local eligibility. This is not authorization.
+Create `locales/en.json`, `ru.json`, `uk.json`, and `be.json` in the project. Each contains `{ "locale": "en", "name": "Winter puzzle", "description": "Demo" }` (matching locale marker). Import these files at build time; there is no runtime translation-path fetch. For a permanent activity use `availability: { kind: 'permanent' }`. Seasonal availability uses JavaScript Date objects and a half-open interval (inclusive start, exclusive end); the manifest serializes canonical UTC ISO strings. Use `isAvailable(account, now?)` to decide local eligibility, not authorization. The entrypoint is fixed: source `worker/activity.ts` builds to `dist/worker/activity.js`. Do not specify an entrypoint in the author config.
 
 `activities.openManifest(input)` validates or throws `invalid_activity_manifest`. `tryOpenManifest(input)` returns null for an invalid manifest and is convenient for forms. `activity.toJSON()` returns a defensive copy; mutating it won't alter the Activity.
 
@@ -60,7 +68,7 @@ Native first-party developers may consult the `NativeActivityViewProps` declarat
 
 ### Network declaration (0.4.0)
 
-`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` declares a proposed allowlist for review; `clearNetwork()` removes it. Omission defaults to deny; the optional field is omitted from v2 JSON. `getNetwork()` returns a defensive copy, including empty lists when absent. Same exact canonical HTTPS, no credentials/fragments, unique URLs, at most 20 per category and GET/POST only, as Panels. Declaration grants no network access; imported activities remain metadata-only until separately admitted by a reviewed host. Host isolation, content policy, URL validation and broker authorization are mandatory.
+The optional config field `network: {images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]}` declares a proposed allowlist for review; omit it to remove the declaration. Omission defaults to deny; the optional field is omitted from v2 JSON. `getNetwork()` returns a defensive copy, including empty lists when absent. Same exact canonical HTTPS, no credentials/fragments, unique URLs, at most 20 per category and GET/POST only, as Panels. Declaration grants no network access; imported activities remain metadata-only until separately admitted by a reviewed host. Host isolation, content policy, URL validation and broker authorization are mandatory.
 
 ### Hosted worker SDK v1 (0.5.0)
 
@@ -148,26 +156,33 @@ The `serverAdapter` in the example must be independently implemented and authori
 ```ts
 import activities from '@sharpichka/sdk/activities';
 
-const activity = activities.newActivity('scoreboard')
-  .setName({ ru:'Счёт', en:'Score', uk:'Рахунок', be:'Лік' })
-  .setDescription({ ru:'Игра', en:'Game', uk:'Гра', be:'Гульня' })
-  .setEntrypoint('dist/activity.js')
-  .setScopes(['activity:launch:guest', 'activity:launch:account',
+import en from './locales/en.json' with { type: 'json' };
+import ru from './locales/ru.json' with { type: 'json' };
+import uk from './locales/uk.json' with { type: 'json' };
+import be from './locales/be.json' with { type: 'json' };
+
+const activity = activities.define({
+  id: 'scoreboard',
+  locales: { en, ru, uk, be },
+  views: ['overview'],
+  scopes: ['activity:launch:guest', 'activity:launch:account',
     'achievements:definitions:read:activity', 'achievements:progress:read:self',
-    'achievements:progress:write:self'])
-  .setScopeJustifications({
-    'achievements:progress:write:self':'Record server-verified completed rounds.',
-  }).build();
+    'achievements:progress:write:self'],
+  scopeJustifications: {
+    'achievements:progress:write:self': 'Record server-verified completed rounds.',
+  },
+  availability: { kind: 'permanent' },
+});
 console.log(activity.getEffectiveScopes('guest')); // guest launch + public definition read
 ```
 
 Declare one or both independent launch scopes. Guests may read public achievement definitions in the activity namespace, but not account identity or progress. Account-only capabilities require an account launch; every such capability is removed in guest mode, even from a dual-mode declaration. A signed-in viewer can explicitly choose guest mode if the host offers it. The SDK helper is a declaration-based upper bound: the host must verify mode/session, the reviewed immutable manifest, current consent and grants independently. Sensitive justification is exact requested sensitive keys, plain nonempty trimmed text (1–500 chars), no control/bidi characters; omit the map without sensitive scopes. See [Achievements](Achievements.md) for all scopes.
 
-`requiresAccount` is no longer accepted by the v2 builder or new manifest parser. `readReviewedLegacyManifest(input)` is only a metadata reader for a host that has independently verified a previously reviewed immutable v1 record; it returns its v1 shape without granting scopes. New versions require v2 and review. The hosted worker protocol has no account identity, achievement writes or arbitrary broker commands.
+`requiresAccount` is no longer accepted by the declarative v2 config or new manifest parser. `readReviewedLegacyManifest(input)` is only a metadata reader for a host that has independently verified a previously reviewed immutable v1 record; it returns its v1 shape without granting scopes. New versions require v2 and review. The hosted worker protocol has no account identity, achievement writes or arbitrary broker commands.
 
 ### Declarative achievement metadata
 
-A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). Build metadata with `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Complete a verified run.').counter(1).icon('assets/first-run.webp').build()])`. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
+A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). In the author configuration declare `achievements: [{id:'first-run',progress:{kind:'counter',target:1},icon:'assets/first-run.webp'}]`. Each locale file must include exactly those IDs in its `achievements` object, with `title` and `description` strings. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
 
 The host binds every definition to the stable activity/achievement ID and verifies existing progression rule kind/target when accepting new repository versions. Only the reviewed version may update title, description or icon for existing holders; progress and awards may not be reset by a metadata update or removal/reintroduction of a definition. There is no edit, archive, or delete SDK operation.
 

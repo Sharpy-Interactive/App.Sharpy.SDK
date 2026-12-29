@@ -2,6 +2,8 @@
 
 ## 0.9.0
 
+- Breaking authoring change: `activities.define(config)` replaces the fluent manifest builder. Import four strict `locales/{en,ru,uk,be}.json` files, use JavaScript Date values for seasonal availability, and author `worker/activity.ts` at the fixed generated `dist/worker/activity.js` entrypoint. Reviewed v2 JSON remains compatible; no runtime loader is added.
+
 - Add independently bound messages, blog and notifications modules with explicit per-operation permission gates, bounded immutable DTOs and separate public/owner/membership projections.
 - Hosted Console scripts use one immutable, scoped ambient `sharpy` object instead of virtual module imports. Independent npm apps retain default subpath imports.
 - Add an explicit reviewed raster-image allowlist to the activity worker view protocol. The host supplies admission, consent, proxy and bytes; the worker has no direct network access.
