@@ -242,8 +242,8 @@ test('lowercase browser and Node namespaces expose only appropriate services, no
   assert.equal(root.sharpy.activities, activitySdk.activities);
   assert.equal(root.sharpy.runtime, consoleSdk.runtime);
   assert.equal(root.sharpy.panels, panelSdk.panels);
-  assert.deepEqual(Object.keys(root.sharpy).sort(), ['activities','panels','runtime','version']);
-  assert.deepEqual(Object.keys(nodeSdk).sort(), ['bot','tricks']);
+  assert.deepEqual(Object.keys(root.sharpy).sort(), ['activities','panels','permissions','runtime','version']);
+  assert.deepEqual(Object.keys(nodeSdk).sort(), ['bot','permissions','tricks']);
   assert.equal(nodeSdk.bot,botSdk.bot); assert.equal(nodeSdk.tricks,tricksSdk.tricks);
   for (const [module, name] of [
     [root,'Sharpy'], [root,'copyJson'],[root,'createBotClient'],[root,'createGamePreview'],

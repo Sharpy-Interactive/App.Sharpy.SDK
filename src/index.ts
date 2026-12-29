@@ -1,10 +1,11 @@
+import { permissions } from './permissions.js';
 import { sharpy as activitySdk } from './activities.js';
 import { sharpy as runtimeSdk } from './console.js';
 import { sharpy as panelsSdk } from './panels.js';
 import { SDK_VERSION } from './core.js';
 
 /** Browser-safe developer namespace. Actual hosted Console scripts have their own bounded namespace. */
-export const sharpy = Object.freeze({
+export const sharpy = Object.freeze({ permissions,
   activities: activitySdk.activities,
   runtime: runtimeSdk.runtime,
   panels: panelsSdk.panels,
@@ -14,3 +15,5 @@ export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, Ac
 export type { RuntimeService, ConsoleScript, ConsoleContext } from './console.js';
 export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOptions, PanelCapabilityManifest } from './panels.js';
 export type { Locale, LocalizedText, Json } from './core.js';
+
+export type { RoleFacts, RoleRule, PermissionDecision } from './permissions.js';
