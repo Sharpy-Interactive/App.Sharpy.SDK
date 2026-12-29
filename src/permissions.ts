@@ -114,7 +114,7 @@ export function createPermissions<const Role extends string, const Action extend
     for (const role of roles) keys.add(`${action}:${role}`);
     actions.set(
       action,
-      Object.freeze([...new Set(roles)].filter((role) => !denied.has(`${action}:${role}`))),
+      Object.freeze([...new Set<Role>(roles)].filter((role) => !denied.has(`${action}:${role}`))),
     );
   }
   for (const key of denied) if (!keys.has(key)) throw new Error('unknown_permission_override');
