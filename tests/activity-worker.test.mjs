@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sharpy, parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage, isActivityAvailable } from '@sharpichka/sdk/activities';
+import { sharpy as root } from '@sharpichka/sdk';
+
+const worker = sharpy.activities.worker;
+const init = {kind:'init',context:{activityId:'demo',view:'overview'}};
+const press = id => ({kind:'event',id,action:'press'});
+const flush = () => Promise.resolve();
+const transport = () => { const sent=[];const port={onmessage:null,postMessage:data=>sent.push(data)};return {port,sent,receive:data=>port.onmessage?.({data})}; };
+
+test('portable package marker and generic eligibility have no platform reservation', () => {
+  assert.equal(root.activities.worker,worker);
+  assert.deepEqual(worker.runtime,{kind:'hosted-worker-v1'});
+  assert.equal(parseActivityWorkerRuntime(worker.runtime),worker.runtime);
+  assert(Object.isFrozen(worker.runtime));
+  for (const value of [null,{kind:'native'},{kind:'hosted-worker-v1',extra:true}]) assert.equal(parseActivityWorkerRuntime(value),null);
+  const manifest={requiresAccount:true,availability:{kind:'seasonal',startsAt:'2026-01-01T00:00:00Z',endsAt:'2026-02-01T00:00:00Z'}};
+  assert.equal(isActivityAvailable(manifest,true,Date.parse(manifest.availability.startsAt)),true);
+  assert.equal(isActivityAvailable(manifest,false,Date.parse(manifest.availability.startsAt)),false);
+  assert.equal(isActivityAvailable(manifest,true,Date.parse(manifest.availability.endsAt)),false);
+});
+test('exact host protocol carries only activity and view IDs or button presses', () => {
+  assert.deepEqual(parseActivityHostMessage(init),init);
+  assert.deepEqual(parseActivityHostMessage(press('test')),press('test'));
+  for(const value of [
+    {...init,context:{...init.context,ownerId:'private'}},
+    {...init,context:{...init.context,locale:'ru'}},
+    {...init,context:{activityId:'demo',view:'../bad'}},
+    {kind:'dispose'}, {kind:'init',context:{activityId:'demo'}},
+    {kind:'event',id:'bad\n',action:'press'}, {kind:'event',id:'ok',action:'other'},
+  ]) assert.equal(parseActivityHostMessage(value),null);
+});
+test('only bounded declarative text/heading/stack/row/button renders pass', () => {
+  const view=worker.view().addHeading('Heading').addNode(worker.view('row').addText('Text').addButton('go','Go')).build();
+  assert.deepEqual(parseActivityWorkerMessage({kind:'render',view}),{kind:'render',view});
+  for(const value of [
+    {kind:'request',id:'x',request:{kind:'http',url:'https://example.com/',method:'GET'}},
+    {kind:'scope',id:'x',scope:'profile:public:read'},
+    {kind:'render',view:{type:'image',url:'https://example.com/image.png',alt:'x'}},
+    {kind:'render',view:{type:'media',url:'https://example.com/file.mp4',label:'x'}},
+    {kind:'render',view:{type:'text',text:'x',html:'<script />'}},
+    {kind:'render',view:{type:'stack',children:[{type:'button',id:'x',label:'A'},{type:'button',id:'x',label:'B'}]}},
+    {kind:'render',view:{type:'text',text:'x'.repeat(1001)}},
+    {kind:'render',view:{type:'stack',children:Array(1)}},
+    {kind:'render',view:{type:'stack',children:Array.from({length:17},()=>({type:'text',text:'x'}))}},
+  ]) assert.equal(parseActivityWorkerMessage(value),null);
+  assert.throws(()=>worker.view().addButton('x','A').addButton('x','B').build(),/invalid_activity_view/);
+});
+test('worker lifecycle, rendered button gates and no entitlement/network methods', async () => {
+  const {port,sent,receive}=transport();
+  const presses=[];let context;
+  const app=worker.createApp(port,{onInit(ctx,self){context=ctx;self.render(worker.view().addButton('go','Go').addButton('disabled','No',true));},
+    onPress(id,self){presses.push(id);self.render(worker.view().addText('Done'));}});
+  assert.throws(()=>app.render(worker.view()),/not_initialized/);
+  receive(init);await flush();
+  assert.deepEqual(context,init.context);assert(Object.isFrozen(context));
+  assert.equal(sent.length,1);
+  receive(press('disabled'));receive(press('unknown'));receive(press('go'));await flush();receive(press('go'));
+  assert.deepEqual(presses,['go']);assert.equal(sent.length,2);
+  assert.equal('requestHttp' in app,false);assert.equal('getData' in app,false);assert.equal('unlock' in app,false);
+  app.close();assert.equal(port.onmessage,null);assert.equal(app.getContext(),null);
+  assert.throws(()=>app.render(worker.view()),/not_initialized/);
+});
+test('duplicate/malformed init and early events fail closed; port reuse blocked', async () => {
+  for(const invalid of [init,{kind:'init',context:{...init.context,userId:'secret'}},{kind:'scope',id:'x'}]){
+    const {port,receive}=transport();let errors=0;
+    worker.createApp(port,{onInit(){},onError(){errors++;}});
+    assert.throws(()=>worker.createApp(port,{onInit(){}}),/transport_in_use/);
+    receive(init);await flush();receive(invalid);
+    assert.equal(errors,1);assert.equal(port.onmessage,null);
+  }
+  const {port,receive}=transport();worker.createApp(port,{onInit(){}});receive(press('go'));assert.equal(port.onmessage,null);
+});
+test('pending callback cannot accumulate events; close prevents late render', async () => {
+  const {port,sent,receive}=transport();let release;let runs=0;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const app=worker.createApp(port,{onInit(_,self){self.render(worker.view().addButton('go','Go'));},
+    async onPress(_,self){runs++;await gate;self.render(worker.view().addText('late'));}});
+  receive(init);await flush();receive(press('go'));receive(press('go'));receive(press('go'));
+  assert.equal(runs,1);app.close();release();await flush();await flush();
+  assert.equal(sent.length,1);assert.equal(port.onmessage,null);
+});

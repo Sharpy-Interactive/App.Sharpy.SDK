@@ -1,3 +1,4 @@
+import { activityWorker } from './activity-worker.js';
 import { parseRuntimeNetwork, type RuntimeNetwork } from './panel-wire.js';
 import { SDK_VERSION, exact, isSlug, localeText, record, utcTime, type Locale, type LocalizedText } from './core.js';
 
@@ -26,7 +27,7 @@ function parseActivityManifest(input: unknown): ActivityManifest | null {
   const value = record(input);
   if (!value || !exact(value, ['schemaVersion', 'id', 'name', 'description', 'sdkVersion',
     'entrypoint', 'views', 'requiresAccount', 'availability'], ['immersiveViews', 'network']) ||
-    value['schemaVersion'] !== 1 || value['sdkVersion'] !== SDK_VERSION || !isSlug(value['id']) || value['id'] === 'sbr' || value['id'] === 'all' ||
+    value['schemaVersion'] !== 1 || value['sdkVersion'] !== SDK_VERSION || !isSlug(value['id']) ||
     typeof value['requiresAccount'] !== 'boolean') return null;
   const name = localeText(value['name'], 100);
   const description = localeText(value['description'], 1000);
@@ -62,7 +63,8 @@ export interface NativeActivityViewProps {
   onClose(): void;
   openView(view: string): void;
 }
-function activityAvailable(manifest: ActivityManifest, account: boolean, now: number): boolean {
+/** Pure availability calculation. Host policies and reserved IDs are separate. */
+export function isActivityAvailable(manifest: Pick<ActivityManifest, 'requiresAccount' | 'availability'>, account: boolean, now = Date.now()): boolean {
   if (manifest.requiresAccount && !account) return false;
   const availability = manifest.availability;
   return availability.kind === 'permanent' ||
@@ -97,7 +99,7 @@ export class Activity {
   }
   getAvailability(): ActivityAvailability { return { ...this.#manifest.availability }; }
   isAvailable(account: boolean, now = Date.now()): boolean {
-    return activityAvailable(this.#manifest, account, now);
+    return isActivityAvailable(this.#manifest, account, now);
   }
   /** Exact v1 wire schema. Return a fresh copy; no class instance crosses the network. */
   toJSON(): ActivityManifest {
@@ -143,6 +145,8 @@ export class ActivityBuilder {
 
 /** Google Apps-style service object, metadata only, not host privileges. */
 export class ActivitiesService {
+  readonly worker = activityWorker;
+  isAvailable = isActivityAvailable;
   getManifestPath(): string { return ACTIVITY_MANIFEST_PATH; }
   openManifest(input: unknown): Activity { return new Activity(input); }
   tryOpenManifest(input: unknown): Activity | null {
@@ -151,3 +155,6 @@ export class ActivitiesService {
   newActivity(id: string): ActivityBuilder { return new ActivityBuilder(id); }
 }
 export const sharpy = Object.freeze({ activities: Object.freeze(new ActivitiesService()) });
+
+export { ACTIVITY_WORKER_RUNTIME, activityWorker, ActivityViewBuilder, ActivityWorkerApp, parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage } from './activity-worker.js';
+export type { ActivityWorkerRuntime, ActivityNode, ActivityWorkerContext, ActivityHostMessage, ActivityWorkerMessage, ActivityWorkerTransport, ActivityWorkerOptions } from './activity-worker.js';

@@ -29,8 +29,9 @@ function isReviewedUrl(value: unknown): value is string {
 }
 
 function reviewedUrls(value: unknown): string[] | null {
-  return Array.isArray(value) && value.length <= 20 && Array.from(value).every(isReviewedUrl) && new Set(value).size === value.length
-    ? [...value] : null;
+  if (!Array.isArray(value) || value.length > 20) return null;
+  const items: unknown[] = Array.from(value);
+  return items.every(isReviewedUrl) && new Set(items).size === items.length ? items : null;
 }
 
 export function parseRuntimeNetwork(value: unknown): RuntimeNetwork | null {
@@ -44,11 +45,12 @@ export function parseRuntimeNetwork(value: unknown): RuntimeNetwork | null {
   for (const raw of rawHttp) {
     const item = plainRecord(raw);
     if (!item || !exactKeys(item, ['url', 'methods']) || !isReviewedUrl(item['url'])) return null;
-    const methods = item['methods'];
-    if (!Array.isArray(methods) || !methods.length || methods.length > 2 ||
-        !Array.from(methods).every(method => method === 'GET' || method === 'POST') ||
+    const rawMethods = item['methods'];
+    if (!Array.isArray(rawMethods) || !rawMethods.length || rawMethods.length > 2) return null;
+    const methods: unknown[] = Array.from(rawMethods);
+    if (!methods.every((method): method is 'GET' | 'POST' => method === 'GET' || method === 'POST') ||
         new Set(methods).size !== methods.length || http.some(existing => existing.url === item['url'])) return null;
-    http.push({ url: item['url'], methods: [...methods] });
+    http.push({ url: item['url'], methods });
   }
   return { images, media, http };
 }

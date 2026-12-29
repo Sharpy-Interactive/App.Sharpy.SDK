@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+
+- Add independent hosted activity worker v1 adapter, declarative bounded render tree, exact host messages and immutable package runtime marker.
+- Make public activity availability generic; host owns reserved IDs and admission.
+- Preserve legacy manifest serialization and harden checked array narrowing in the shared network parser.
+
 ## 0.4.0
 
 - Add independent generic Achievements SDK, immutable metadata catalog, counter/threshold builder, read-only clients and explicit trusted host adapters.

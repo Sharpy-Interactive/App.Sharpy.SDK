@@ -55,7 +55,7 @@ test('activity entrypoints cannot use URL, escapes, encoding, traversal or unrev
     'a.js#x', 'src\\evil.js', 'src/%2e%2e/a.js', 'a.tsx', 'a/b/c/d/e/f/g/h/i.js']) {
     assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, entrypoint }), null, entrypoint);
   }
-  for (const id of ['sbr', 'all', 'Bad ID', 'a\n']) assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, id }), null);
+  for (const id of ['Bad ID', 'a\n']) assert.equal(activitySdk.activities.tryOpenManifest({ ...manifest, id }), null);
 });
 test('activity rejects bad view sets, schema drift and invalid schedule', () => {
   for (const patch of [{ views: ['game'] }, { views: ['overview', 'overview'] }, { sdkVersion: '2' },
@@ -269,8 +269,10 @@ test('fluent activity builder serializes the exact same wire shape; no mutating 
   assert.deepEqual(activity.toJSON(),manifest);
   builder.setPermanent(); assert.deepEqual(builder.build().getAvailability(),{kind:'permanent'});
   assert.equal(activity.getAvailability().kind,'seasonal');
-  assert.throws(()=>sharpy.activities.newActivity('sbr').setName(manifest.name)
-    .setDescription(manifest.description).setEntrypoint(manifest.entrypoint).build(), /invalid_activity_manifest/);
+  for (const id of ['sbr', 'all']) {
+    assert.equal(sharpy.activities.newActivity(id).setName(manifest.name)
+      .setDescription(manifest.description).setEntrypoint(manifest.entrypoint).build().getId(), id);
+  }
 });
 test('Panel fluent builder renders identical protocol using callback-provided app', () => {
   let appFromInit;

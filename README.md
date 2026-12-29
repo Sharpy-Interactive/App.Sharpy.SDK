@@ -32,12 +32,12 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.4.0 for the achievements SDK.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.5.0 for the hosted worker adapter and achievements SDK.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.4.0
+npm install --save-exact @sharpichka/sdk@0.5.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
@@ -46,7 +46,7 @@ Registry releases include compiled ES modules and declarations. Use the exact ve
 npm install --save-exact 'git+https://github.com/Sharpy-Interactive/App.Sharpy.SDK.git#b8d8a68e46ebb6351577e4f537946b0b50436dda'
 ```
 
-The pinned Git source contains the same runtime mechanisms as package 0.4.0.
+The pinned Git source contains the same runtime mechanisms as package 0.5.0.
 
 ## Reusable runtime state and permission guards (0.3.0)
 
@@ -229,3 +229,7 @@ live queue store.
 ## Achievements
 
 Define immutable catalogs with localized metadata and counter/threshold progress. Use `catalog.read(adapter)` for capability-bound reads and `catalog.connectHost(adapter)` only from trusted host code. Permissions, authoritative events, progress transactions and idempotent unlocking belong to the host. See [English](docs/wiki/en/Achievements.md) and [Russian](docs/wiki/ru/Achievements.md) documentation.
+
+## Hosted activity worker (0.5.0)
+
+`sharpy.activities.worker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the legacy activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).

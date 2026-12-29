@@ -30,3 +30,5 @@ export type { Clock, CooldownOptions, CooldownStore, VoteOptions, VoteResult, Vo
 
 export { AchievementCapabilityError, AchievementBuilder } from './achievements.js';
 export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementHostAdapter } from './achievements.js';
+
+export type { ActivityWorkerRuntime, ActivityNode, ActivityWorkerContext, ActivityHostMessage, ActivityWorkerMessage, ActivityWorkerTransport, ActivityWorkerOptions } from './activity-worker.js';
