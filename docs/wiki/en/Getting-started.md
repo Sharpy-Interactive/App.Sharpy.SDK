@@ -22,14 +22,14 @@ If you want a ready-made starter, use one of the public GitHub templates:
 | [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) | `botSdk` in Node |
 | [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity) | `activities` for validated metadata |
 
-Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For manifest v2 and scoped achievements, install version 0.7.0 explicitly. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
+Open the template on GitHub, choose **Use this template → Create a new repository**, select your destination and name, then clone your new repository. A fork also works if you want to track template updates. Read the generated project's README, run its install/build/test commands and keep its SDK dependency pinned to an exact version. Both templates pin an exact SDK version in their committed lockfiles. For the current SDK contract, use the exact version shown below; the templates track their own reviewed lockfiles. A template is a development example, not a bypass of Sharpy review or a guarantee of production activation.
 
 ## 3. Install in your own repository
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.8.0
+npm install --save-exact @sharpichka/sdk@0.9.0
 ```
 
 Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
@@ -73,7 +73,7 @@ import botSdk from '@sharpichka/sdk/bot';
 import tricksSdk from '@sharpichka/sdk/tricks';
 ```
 
-Do not put credentials in web applications. Hosted Console scripts resolve a separate finite set of virtual default imports, not arbitrary package imports. See [Console](Console.md).
+Do not put credentials in web applications. Hosted Console scripts use the scoped ambient `sharpy` global without imports. See [Console](Console.md).
 
 ## 5. Verify before review
 

@@ -16,6 +16,9 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/player` | `player` | Typed player backend adapter |
 | `@sharpichka/sdk/achievements` | `achievements` | Immutable catalog and typed, authorized host bindings |
 | `@sharpichka/sdk/state` | `state` | Bounded cooldowns, polls, rate limits and timers |
+| `@sharpichka/sdk/messages` | `messages` | Scoped host-bound conversation metadata and private message operations |
+| `@sharpichka/sdk/blog` | `blog` | Public post metadata and separate own draft bindings |
+| `@sharpichka/sdk/notifications` | `notifications` | Own inbox metadata, count and explicit mark-read bindings |
 | `@sharpichka/sdk/bot` | `botSdk` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `tricksSdk` | Node-only Universal Game SDK v1 diagnostic journal |
 
@@ -29,7 +32,7 @@ const scopes = panels.getScopes();
 const draft = activities.newActivity('winter-puzzle');
 ```
 
-Import only the service you need. Bot and Tricks have independent Node-only entry points. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. There is no root aggregate or global `sharpy` object.
+Import only the service you need. Bot and Tricks have independent Node-only entry points. The npm Git dependency can be pinned to an exact SDK commit; its prepare script builds TypeScript declarations and output. There is no global installation, implicit login, browser credential handling, or remote script executor. The npm package has no root aggregate and does not install a global `sharpy` object. Sharpy hosts may provide separate scoped objects for browser DevTools and hosted Console scripts.
 
 The SDK is a convenience layer, not a sandbox or authority. Sharpy host admission, moderation, owner permissions, scope review, immutable package digest, browser isolation and server authorization remain authoritative.
 
@@ -37,12 +40,12 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. SDK 0.7 uses explicit subpath imports; migrate older template imports before upgrading.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. SDK uses explicit default subpath imports in independent apps; hosted Console scripts use the scoped ambient `sharpy` object.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.8.0
+npm install --save-exact @sharpichka/sdk@0.9.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, choose a reviewed immutable Git commit:
@@ -104,13 +107,11 @@ Creating an Activity does not resolve Git URLs, fetch branches, install dependen
 
 ## Sharpy Console SDK
 
-Scripts use one host-provided object, `sharpy`, with contextual properties such as `botSdk`, `track`, `queueSdk` and `runtime.event`. The available subset depends on the trigger and host permission checks. Unscoped domain values and functions are not part of this script contract.
+Scripts use one host-provided object, `sharpy`, with contextual properties such as `sharpy.bot`, `sharpy.track`, `sharpy.queue` and `sharpy.runtime.event`. The available subset depends on the trigger and host permission checks. Unscoped domain values and functions are not part of this script contract.
 
 For offline testing and tooling use object-oriented `ConsoleScript` and `ConsoleContext`:
 
 ```ts
-import permissions from '@sharpichka/sdk/permissions';
-import track from '@sharpichka/sdk/track';
 import consoleSdk from '@sharpichka/sdk/console';
 
 const script = consoleSdk.newScript(context => {

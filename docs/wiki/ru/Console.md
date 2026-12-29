@@ -19,15 +19,11 @@ testable.run({ params: {} }); // автономно, без сети и авто
 
 `ConsoleScript<R>` возвращает ровно результат переданной функции. Используйте заглушки объектов возможностей. Для развёрнутых сценариев единственным исполнительным механизмом остаются AST-интерпретатор хоста и его проверенный контекст.
 
-Совместимый хост разрешает конечный набор статических default-импортов виртуальных модулей. Сценарий не загружает npm-пакеты и не получает глобального объекта SDK:
+Совместимый хост предоставляет модули через глобальный объект `sharpy`. В скриптах Console импорты не поддерживаются:
 
 ```js
-import runtime from '@sharpichka/sdk/runtime';
-import track from '@sharpichka/sdk/track';
-import bot from '@sharpichka/sdk/bot';
-
-if (runtime.event?.name === 'onTrackStart' && track) {
-  bot.log(track.title);
+if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
+  sharpy.bot.log(sharpy.track.title);
 }
 ```
 
@@ -53,12 +49,8 @@ if (runtime.event?.name === 'onTrackStart' && track) {
 Совместимый хост реализует отдельное пространство слушателей для каждого хука. Регистрируйте обработчик только подходящего текущего события на этапе начальной инициализации:
 
 ```js
-import runtime from '@sharpichka/sdk/runtime';
-import track from '@sharpichka/sdk/track';
-import bot from '@sharpichka/sdk/bot';
-
-runtime.onTrackStart.addListener(event => {
-  bot.log(event.data.track.title);
+sharpy.runtime.onTrackStart.addListener(event => {
+  sharpy.bot.log(event.data.sharpy.track.title);
 });
 ```
 
@@ -66,7 +58,7 @@ runtime.onTrackStart.addListener(event => {
 
 ## 4. Карта ограниченных возможностей
 
-`consoleSdk.getSandboxDeclarations()` генерирует типы редактора и ambient-декларации разрешённых виртуальных модулей. `getSandboxModules()` возвращает точные спецификаторы и пути обёрток хоста. `getSandboxBindings()` возвращает независимую копию точных путей от исходной возможности к свойству доверенного хоста (26 существующих обёрток, а не изменяемые разрешения). Слушатели хост строит отдельно.
+`consoleSdk.getSandboxDeclarations()` генерирует ambient-декларацию объекта `sharpy`. `getSandboxBindings()` возвращает защитную копию путей разрешённых возможностей хоста, без прав доступа или учётных данных.
 
 | Назначение | Обёртки, предоставляемые хостом |
 | --- | --- |
@@ -77,7 +69,7 @@ runtime.onTrackStart.addListener(event => {
 | Runtime | runtime.event, message, params, settings, sleep, t |
 | Сеть | http (существующая ограниченная обёртка хоста) |
 
-Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
+Хранилище сохраняет реальные методы и лимиты ключ-значение для приложения; это **не** семантика Chrome storage. Используйте `sharpy.storage.local.get(key)` и прочие задекларированные методы. Не предполагайте асинхронное сохранение данных или доступ к браузерному расширению сверх указанного контракта хоста.
 
 ## 5. Лимиты и ошибки
 

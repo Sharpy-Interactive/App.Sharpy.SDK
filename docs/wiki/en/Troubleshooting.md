@@ -38,7 +38,7 @@ For new code:
 2. Build Activity or Panel view data through instance methods and serialize the result when needed.
 3. Manage explicit panel/game lifecycle with `close()`.
 4. Receive data asynchronously through the same bounded capability methods; don't replace them with custom transport/RPC.
-5. Hosted Console uses static imports such as `import queue from "@sharpichka/sdk/queue"`. Root imports, global `sharpy` and arbitrary modules are no longer supported.
+5. Hosted Console uses `sharpy.queue`, `sharpy.runtime` and other scoped modules. Imports are not supported.
 
 ## Test checklist
 

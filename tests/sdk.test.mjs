@@ -308,24 +308,20 @@ test('Console API has the 26 exact scoped bindings, hook listeners and no legacy
   for (const forbidden of ['serviceActor','getService','registerService','services','window','constructor','fetch','process','api','wait']) {
     assert.equal(bySource.has(forbidden), false);
   }
-  for(const path of bySource.values()) assert(path.length===1 ? declaration.includes('declare module "@sharpichka/sdk/'+path[0]+'"') : declaration.includes('readonly '+path.at(-1)+':'));
-  assert(!declaration.includes('declare const sharpy'));
-  assert.match(declaration,/declare module "@sharpichka\/sdk\/queue" \{\s+const value: Queue;/);
-  assert.match(declaration,/declare module "@sharpichka\/sdk\/storage" \{\s+const value: \{\s+readonly local: Kv;/);
-  assert.match(declaration,/declare module "@sharpichka\/sdk\/runtime" \{/);
-  assert.match(declaration,/declare module "@sharpichka\/sdk\/points" \{\s+const value: Points;/);
+  for(const path of bySource.values()) assert(declaration.includes('readonly '+path.at(-1)+':'));
+  assert.match(declaration,/declare const sharpy: \{/);
+  assert.match(declaration,/readonly queue: Queue;/);
+  assert.match(declaration,/readonly storage: \{\s+readonly local: Kv;/);
+  assert.match(declaration,/readonly runtime: \{/);
+  assert.match(declaration,/readonly points: Points;/);
+  assert(!declaration.includes('declare module "@sharpichka/sdk/'));
   for(const hook of consoleSdk.getHookNames()) assert(declaration.includes('readonly '+hook+': HookListener<"'+hook+'">'));
   assert.match(declaration,/addListener\(callback: HookCallback<K>\): void;/);
   assert.match(declaration,/removeListener\(callback: HookCallback<K>\): void;/);
   assert.match(declaration,/hasListener\(callback: HookCallback<K>\): boolean;/);
   const ambientValues=[...declaration.matchAll(/^declare (?:const|let|var|function) ([A-Za-z_$][\w$]*)/gm)].map(match=>match[1]);
-  assert.deepEqual(ambientValues,[]);
-  const modules=consoleSdk.getSandboxModules();
-  assert.equal(modules.length,21);
-  assert.deepEqual(new Set(modules.map(item=>item.path[0])),new Set(bindings.map(item=>item.path[0])));
-  for(const entry of modules) assert.equal(entry.specifier,'@sharpichka/sdk/'+entry.path[0]);
-  modules[0].path.push('forbidden');modules.length=0;
-  assert.equal(consoleSdk.getSandboxModules().length,21);
+  assert.deepEqual(ambientValues,['sharpy']);
+  assert.equal(consoleSdk.getSandboxModules,undefined);
   assert(!/readonly \w+: typeof /m.test(declaration));
   bindings[0].path.push('forbidden'); bindings.length=0;
   assert.equal(consoleSdk.getSandboxBindings().length,26);

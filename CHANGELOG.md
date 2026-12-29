@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Add independently bound messages, blog and notifications modules with explicit per-operation permission gates, bounded immutable DTOs and separate public/owner/membership projections.
+- Hosted Console scripts use one immutable, scoped ambient `sharpy` object instead of virtual module imports. Independent npm apps retain default subpath imports.
+- Add an explicit reviewed raster-image allowlist to the activity worker view protocol. The host supplies admission, consent, proxy and bytes; the worker has no direct network access.
+- Verify exact source inventory and published SDK import paths.
+
 ## 0.8.0
 
 - Add strict profile panel projections and independent public/owner capability declarations for achievement, card, activity-result and statistics display, with bounded validated data only.

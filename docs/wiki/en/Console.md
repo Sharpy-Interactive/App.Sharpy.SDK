@@ -19,15 +19,11 @@ testable.run({ params: {} }); // offline, no network or user authorization is im
 
 A `ConsoleScript<R>` returns exactly the result of your supplied callback. Use test doubles for capability objects. The actual host's AST interpreter and verified execution context remain the only execution authority for deployed scripts.
 
-A compatible hosted Console resolves a finite set of static default imports to its scoped capability objects. They are virtual modules, not npm packages loaded by the script. Import only the modules you need:
+A compatible hosted Console exposes scoped modules under the ambient `sharpy` global. No imports are supported in hosted scripts:
 
 ```js
-import runtime from '@sharpichka/sdk/runtime';
-import track from '@sharpichka/sdk/track';
-import bot from '@sharpichka/sdk/bot';
-
-if (runtime.event?.name === 'onTrackStart' && track) {
-  bot.log(track.title);
+if (sharpy.runtime.event?.name === 'onTrackStart' && sharpy.track) {
+  sharpy.bot.log(sharpy.track.title);
 }
 ```
 
@@ -53,12 +49,8 @@ Events are supplied by the host only when applicable. Scripts must handle absent
 A compatible host implements one listener namespace per hook. Attach only to the current matching hook while the script initializes:
 
 ```js
-import runtime from '@sharpichka/sdk/runtime';
-import track from '@sharpichka/sdk/track';
-import bot from '@sharpichka/sdk/bot';
-
-runtime.onTrackStart.addListener(event => {
-  bot.log(event.data.track.title);
+sharpy.runtime.onTrackStart.addListener(event => {
+  sharpy.bot.log(event.data.sharpy.track.title);
 });
 ```
 
@@ -66,7 +58,7 @@ Listener callback receives the full typed event `{name,time,data}`, not only its
 
 ## 4. Scoped capability map
 
-`consoleSdk.getSandboxDeclarations()` produces ambient module declarations for the finite virtual import list. `getSandboxModules()` returns the allowed specifiers and exact host paths. `getSandboxBindings()` returns a defensive copy of the exact source-to-property paths for the trusted host (26 existing wrapped capabilities, not editable permission grants). The host constructs hook listeners separately.
+`consoleSdk.getSandboxDeclarations()` produces the ambient declaration for `sharpy`. `getSandboxBindings()` returns a defensive copy of exact host paths; no access grants or credentials are exposed.
 
 | Namespace/property | Host-provided wrappers |
 | --- | --- |
@@ -77,7 +69,7 @@ Listener callback receives the full typed event `{name,time,data}`, not only its
 | Runtime | runtime.event, message, params, settings, sleep, t |
 | Network | http (existing restricted host wrapper) |
 
-Storage retains the actual per-app key/value methods and limits; it is **not** Chrome storage semantics. Use `storage.local.get(key)` and other declared methods. Do not assume asynchronous persistence or browser extension data access beyond the specified host contract.
+Storage retains the actual per-app key/value methods and limits; it is **not** Chrome storage semantics. Use `sharpy.storage.local.get(key)` and other declared methods. Do not assume asynchronous persistence or browser extension data access beyond the specified host contract.
 
 ## 5. Limits and errors
 
