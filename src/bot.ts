@@ -149,3 +149,5 @@ export class BotService {
   connect(options: BotOptions): BotClient { return new BotClient(options); }
 }
 export default Object.freeze(new BotService());
+
+export { MenuDispatcher, type MenuPort, type MenuRequest, type Menu, type MenuButton } from './bot-menus.js';

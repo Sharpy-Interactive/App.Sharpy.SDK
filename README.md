@@ -256,3 +256,23 @@ Define immutable catalogs with localized metadata and counter/threshold progress
 ## Activity achievement rules (0.8)
 
 Declare IDs, localized title/description and progress kind/target in the existing reviewed JSON manifest. Implement conditions in TS/JS using `achievements.createRuleCatalog<YourEvidence, YourId>(definitions, rules)`. Every declared ID needs exactly one function; additional IDs are rejected. `catalog.evaluate(evidence)` and `evaluateOne(id,evidence)` return local bounded progress and independent unlock proposals only (explicit `{progress,unlocked}` can unlock before the target, but false never commands a reset/revoke). The API never executes imported repository callbacks, and workers cannot award themselves anything. See the [declarative metadata](examples/activity-achievements.json) and [implementation](examples/activity-achievements.ts).
+
+## Trusted services and companion menus
+
+Use `@sharpichka/sdk/services` to define a trusted module once and mount it once per placement. The host supplies only the ports needed for that placement. Keep owner and widget ports separate.
+
+```ts
+import services from '@sharpichka/sdk/services';
+
+interface Host { subscribe(signal: AbortSignal): () => void }
+const desk = services.define<Host>('desk', ({ host, signal, onDispose }) => {
+  onDispose(host.subscribe(signal));
+});
+export function open(host: Host) {
+  return desk.mount(host, 'en');
+}
+```
+
+Await `instance.ready` to observe setup failures. Call and await `instance.dispose()` on removal. Disposal aborts immediately, waits for setup to settle, then runs cleanup in reverse order. Setup must honor cancellation. Early disposal can prevent setup altogether. This helper does not isolate untrusted scripts or authorize actions.
+
+Node transports can use `new MenuDispatcher(port).dispatch({ actor, command, arg, token })` from `@sharpichka/sdk/bot`. Supply a typed `MenuPort<Actor>`. Authenticate the actor in the provider adapter and validate grants and action tokens in the handler. Dispatch invokes the handler once and propagates errors.
