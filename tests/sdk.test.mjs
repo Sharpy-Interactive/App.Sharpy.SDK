@@ -346,3 +346,29 @@ test('sensitive manifest requires exact explanation; network forbidden; validate
   assert.equal(sharpy.panels.validateCapabilities({...explained,runtime:{...base.runtime,network:{images:['https://example.test/'],media:[],http:[]}}}),null);
   assert.equal(sharpy.panels.validateCapabilities({...explained,sensitiveRationales:[{scope:sensitiveScope,reason:' ',where:'Owner panel'}]}),null);
 });
+
+test('activities network allowlist is optional, exact and copied', () => {
+  const absent = activitySdk.activities.openManifest(manifest);
+  assert.deepEqual(absent.toJSON(), manifest);
+  assert.deepEqual(absent.getNetwork(), {images:[],media:[],http:[]});
+  const empty = {images:[],media:[],http:[]};
+  assert.deepEqual(activitySdk.activities.openManifest({...manifest,network:empty}).toJSON().network, empty);
+  const allow = {images:['https://example.com/image.png'],media:['https://example.com/file.mp4'],http:[{url:'https://example.com/api',methods:['GET','POST']}]};
+  const activity = activitySdk.activities.openManifest({...manifest,network:allow});
+  allow.images.length = 0;
+  const clone = activity.getNetwork();
+  clone.http[0].methods.length = 0;
+  assert.equal(activity.toJSON().network.images.length,1);
+  assert.deepEqual(activity.getNetwork().http[0].methods,['GET','POST']);
+  for (const network of [undefined,null,{}, {images:[],media:[],http:[],extra:true},
+    {...empty,images:['http://example.com/a']},{...empty,media:['https://u:p@example.com/a']},
+    {...empty,http:[{url:'https://example.com/api#hash',methods:['GET']}]},
+    {...empty,http:[{url:'https://example.com/api',methods:['DELETE']}]},
+    {...empty,images:Array.from({length:21},(_,i)=>'https://example.com/'+i)},
+    {...empty,images:Array(1)}, {...empty,http:[{url:'https://example.com/api',methods:Array(1)}]},
+  ]) assert.equal(activitySdk.activities.tryOpenManifest({...manifest,network}),null);
+  const builder = activitySdk.activities.newActivity('demo-net').setName(manifest.name).setDescription(manifest.description)
+    .setEntrypoint(manifest.entrypoint).setNetwork(empty);
+  assert.deepEqual(builder.build().getNetwork(),empty);
+  assert.equal(Object.hasOwn(builder.clearNetwork().build().toJSON(),'network'),false);
+});

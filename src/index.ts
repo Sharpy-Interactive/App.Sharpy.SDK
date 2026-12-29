@@ -15,7 +15,7 @@ export const sharpy = Object.freeze({ permissions, queue, player, state, achieve
   panels: panelsSdk.panels,
   version: SDK_VERSION,
 });
-export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, ActivityAvailability } from './activities.js';
+export type { ActivitiesService, Activity, ActivityBuilder, ActivityManifest, ActivityAvailability, ActivityNetwork } from './activities.js';
 export type { RuntimeService, ConsoleScript, ConsoleContext } from './console.js';
 export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOptions, PanelCapabilityManifest } from './panels.js';
 export type { Locale, LocalizedText, Json } from './core.js';

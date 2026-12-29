@@ -40,6 +40,7 @@ Use `setSeasonal(startsAt, endsAt)` to specify a half-open interval: start inclu
 | `views` | 1–32 unique IDs, `overview` mandatory |
 | `immersiveViews` | Optional unique subset of `views` |
 | `requiresAccount` | Boolean |
+| `network` | Optional reviewed exact URL allowlist (same as Panels) |
 | `availability` | `{kind:'permanent'}` or `{kind:'seasonal',startsAt,endsAt}` with real canonical UTC timestamps and start < end |
 
 Exact keys only, no additional executable settings. No credentials in paths, text or manifest. Control and bidi override characters are rejected. Keep the [manifest example](../../../examples/sharpy.activity.json) at the root of your activity repository as `sharpy.activity.json`.
@@ -54,3 +55,7 @@ Exact keys only, no additional executable settings. No credentials in paths, tex
 6. Existing Steel Ball Run is a built-in trusted activity. Its identity, state, deep links and permissions are not replaced by a third-party manifest. A custom entry cannot use its reserved ID.
 
 Native first-party developers may consult the `NativeActivityViewProps` declaration. It represents the trusted host contract, not an external account-identity bridge.
+
+### Network declaration (0.4.0)
+
+`setNetwork({images: ['https://example.com/image.png'], media: [], http: [{url: 'https://example.com/api', methods: ['GET']}]})` declares a proposed allowlist for review; `clearNetwork()` removes it. Omission defaults to deny and is omitted from v1 JSON, so legacy manifests remain unchanged. `getNetwork()` returns a defensive copy, including empty lists when absent. Same exact canonical HTTPS, no credentials/fragments, unique URLs, at most 20 per category and GET/POST only, as Panels. Declaration grants no network access; imported activities remain metadata-only until separately admitted by a reviewed host. Host isolation, content policy, URL validation and broker authorization are mandatory.

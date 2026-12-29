@@ -3,6 +3,7 @@
 ## 0.4.0
 
 - Add independent generic Achievements SDK, immutable metadata catalog, counter/threshold builder, read-only clients and explicit trusted host adapters.
+- Add optional reviewed Activities network allowlist declaration using the Panels parser, with backwards-compatible v1 serialization.
 - Keep authorization, state persistence and idempotent achievement grants in the host.
 
 ## 0.3.0

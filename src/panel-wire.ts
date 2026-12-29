@@ -1,3 +1,4 @@
+import { record as plainRecord } from './core.js';
 import { BROKER_SCOPES, type BrokerScope } from './panel-scopes.js';
 function isBrokerScope(value: unknown): value is BrokerScope { return BROKER_SCOPES.some(scope => scope === value); }
 export type RuntimeNetwork = {
@@ -28,12 +29,12 @@ function isReviewedUrl(value: unknown): value is string {
 }
 
 function reviewedUrls(value: unknown): string[] | null {
-  return Array.isArray(value) && value.length <= 20 && value.every(isReviewedUrl) && new Set(value).size === value.length
+  return Array.isArray(value) && value.length <= 20 && Array.from(value).every(isReviewedUrl) && new Set(value).size === value.length
     ? [...value] : null;
 }
 
 export function parseRuntimeNetwork(value: unknown): RuntimeNetwork | null {
-  const obj = record(value);
+  const obj = plainRecord(value);
   if (!obj || !exactKeys(obj, ['images', 'media', 'http'])) return null;
   const images = reviewedUrls(obj['images']);
   const media = reviewedUrls(obj['media']);
@@ -41,11 +42,11 @@ export function parseRuntimeNetwork(value: unknown): RuntimeNetwork | null {
   if (!images || !media || !Array.isArray(rawHttp) || rawHttp.length > 20) return null;
   const http: RuntimeNetwork['http'] = [];
   for (const raw of rawHttp) {
-    const item = record(raw);
+    const item = plainRecord(raw);
     if (!item || !exactKeys(item, ['url', 'methods']) || !isReviewedUrl(item['url'])) return null;
     const methods = item['methods'];
     if (!Array.isArray(methods) || !methods.length || methods.length > 2 ||
-        !methods.every(method => method === 'GET' || method === 'POST') ||
+        !Array.from(methods).every(method => method === 'GET' || method === 'POST') ||
         new Set(methods).size !== methods.length || http.some(existing => existing.url === item['url'])) return null;
     http.push({ url: item['url'], methods: [...methods] });
   }
