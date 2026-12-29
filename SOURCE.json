@@ -2,7 +2,7 @@
   "service": "sdk",
   "coreRevision": "dc7fae50da61ba4f70818cc3748077f4f019b9c4",
   "files": {
-    "src/achievements.ts": "5edaed4752ba8a451f26aaae0bee3b47acff8940175211fefb77f9781a597cac",
+    "src/achievements.ts": "0330f9de3f07699df8154ab9cf5213ec03d51c4da4331822bc6380ea0dd88ec4",
     "src/activities.ts": "2f326be868a012107b265b8a187820f948e20df0dc81bffe1e7fe350f5271d70",
     "src/bot.ts": "52bd2dc39d1337b4ebdd9368e3c7c526bff4e610ddea52968c694b7807be5ef9",
     "src/console-declarations.ts": "86906b06f2d2d8c760a7d6f0146f8a0cad673a71947f599534552ba993964591",
