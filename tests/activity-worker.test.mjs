@@ -139,3 +139,42 @@ worker.createApp(transport,{onInit(context,app){app.render(worker.view().addHead
   assert.deepEqual(await update,{type:'stack',children:[{type:'text',text:'go'}]});
   assert.equal(host.press('go'),null);
 });
+
+test('images default to denied, require an exact dedicated allowlist and never grant network transport', () => {
+  const url='https://cdn.example.org/picture.png';
+  const image={type:'image',url,alt:'Picture'};
+  const render={kind:'render',view:image};
+  const policy={images:[url]};
+  assert.equal(parseActivityWorkerMessage(render),null);
+  for(const forged of [
+    {images:[url],media:[],http:[]},
+    {images:[url,url]},
+    {images:['http://cdn.example.org/picture.png']},
+    {images:['https://127.0.0.1/picture.png']},
+    {images:['https://sharpichka.ru/picture.png']},
+  ]) {
+    assert.equal(parseActivityWorkerMessage(render,forged),null);
+    assert.throws(()=>worker.createViewSession(init.context,forged),/invalid_activity_image_policy/);
+  }
+  assert.deepEqual(parseActivityWorkerMessage(render,policy),render);
+  const host=worker.createViewSession(init.context,policy);
+  policy.images.push('https://cdn.example.org/other.png');
+  assert.deepEqual(host.getInitMessage(),init);
+  assert.deepEqual(host.receive(render),image);
+  assert.equal(host.receive({kind:'render',view:{...image,url:'https://cdn.example.org/other.png'}}),null);
+  assert(host.isClosed());
+  assert.equal(parseActivityWorkerMessage({kind:'render',view:{type:'media',url,label:'x'}},{images:[url]}),null);
+  assert.equal(parseActivityWorkerMessage({kind:'request',id:'x',request:{kind:'image',url,method:'GET'}},{images:[url]}),null);
+  assert.throws(()=>worker.view().addImage(url,'Picture'),/invalid_activity_view/);
+  assert.deepEqual(worker.view('stack',{images:[url]}).addImage(url,'Picture').build(),{type:'stack',children:[image]});
+});
+
+test('worker-side image syntax must be declared separately; bytes and lease never cross the wire', async()=>{
+  const url='https://cdn.example.org/picture.png';
+  const declared={images:[url]}, {port,sent,receive}=transport();
+  const app=worker.createApp(port,{imagePolicy:declared,onInit(_,self){self.render(worker.view('stack',declared).addImage(url,'Illustration'));}});
+  receive(init);await flush();
+  assert.deepEqual(sent,[{kind:'render',view:{type:'stack',children:[{type:'image',url,alt:'Illustration'}]}}]);
+  assert.equal('requestImage' in app,false);assert.equal('requestHttp' in app,false);
+  assert.throws(()=>app.render({type:'image',url:url+'?x=1',alt:'x'}),/invalid_activity_view/);
+});

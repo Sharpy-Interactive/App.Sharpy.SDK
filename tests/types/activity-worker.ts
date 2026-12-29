@@ -23,3 +23,11 @@ void event; void render;
 worker.createViewSession({activityId:'demo',view:'overview',ownerId:'private'});
 // @ts-expect-error no arbitrary event forwarding or delegated authority
 host.requestHttp('https://example.com');
+
+const imagePolicy={images:['https://cdn.example.org/image.png']};
+const imageHost=worker.createViewSession({activityId:'demo',view:'overview'},imagePolicy);
+void imageHost.receive({kind:'render',view:{type:'image',url:imagePolicy.images[0],alt:'x'}});
+const imageView=worker.view('stack',imagePolicy).addImage('https://cdn.example.org/image.png','Illustration');
+void imageView;
+// @ts-expect-error a panel network policy is not an activity image declaration
+worker.createViewSession({activityId:'demo',view:'overview'},{images:[],media:[],http:[]});

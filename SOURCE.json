@@ -7,7 +7,7 @@
     "src/activity-operations.ts": "75049cad9f7f00780a7ee33c53d7a56cfc39f73866f2a5b5b8e20e3803177484",
     "src/activity-overlay.ts": "42d22b654631ff4312493fb100bdb2dacdab6d528d719d4757fc16d037a12550",
     "src/activity-scopes.ts": "c933aab441bf267cfd93d77d9712dc6b232cad30b4f77b9824fb7a82e2da97a9",
-    "src/activity-worker.ts": "c59ee1cd5c06145a2374ca8470840b27edb6889fbf3e20750927b6b3ac5e902e",
+    "src/activity-worker.ts": "f4e55b58986e900beb185d301984a504b10a4044eee1996b541c6a463be204ab",
     "src/bot.ts": "c02fea905cffca10ec8350e49162cd8ca5e707d270073fbbf28bf20f56c970ed",
     "src/console-declarations.ts": "f3299080631cd8e27c449481cc2c1036badd755d009405fa30582c78932852aa",
     "src/console-events.ts": "28cf6eb6bc4c7cceddafff2caff4dd22f82eea1cd3b89827cb103bff12a12190",

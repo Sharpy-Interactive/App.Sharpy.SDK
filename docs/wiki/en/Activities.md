@@ -83,7 +83,7 @@ worker.createApp(port, {
 ```
 
 - Host → worker: `{kind:'init',context:{activityId,view}}` (one initialization) and `{kind:'event',id,action:'press'}`.
-- Worker → host: `{kind:'render',view}` only. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules, no image/media or fetch/scope. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
+- Worker → host: `{kind:'render',view}` only. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules; no image/media or fetch/scope by default. The separate 0.9 candidate adds consented raster view syntax only, described below. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
 - `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No capability for account data or grants. Network declarations on metadata are not callable on this path.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` are validation primitives; host must enforce isolation, limits, review, immutable digest, lease and authorization independently. `isActivityAvailable(manifest, account, now?)` is generic UTC eligibility only. Product-specific reserved IDs and visibility belong to the private host catalog, not the public SDK.
 
@@ -170,3 +170,29 @@ Declare one or both independent launch scopes. Guests may read public achievemen
 A reviewed activity manifest may include `achievements` (1–100 unique stable IDs). Build metadata with `setAchievements([achievements.newAchievement('first-run').title({en:'First run',ru:'Первый забег'}).description('Complete a verified run.').counter(1).icon('assets/first-run.webp').build()])`. Declare `achievements:definitions:create:activity` and its justification. Title ≤120 / description ≤1000, plain already-trimmed strings or localized maps with English fallback. Counter targets are safe positive integers; threshold targets finite positive numbers. Icons are optional inert relative PNG/JPG/JPEG/WEBP paths ≤240 characters and ≤8 components; host checks the exact reviewed inventory and content type. If the admitted package format does not support inert assets, omit the icon for the platform default. No external URL, SVG, traversal, or executable asset.
 
 The host binds every definition to the stable activity/achievement ID and verifies existing progression rule kind/target when accepting new repository versions. Only the reviewed version may update title, description or icon for existing holders; progress and awards may not be reset by a metadata update or removal/reintroduction of a definition. There is no edit, archive, or delete SDK operation.
+
+
+### Reviewed raster image view nodes (0.9.0 candidate)
+
+The Worker protocol still does **not** contain network requests. A developer
+may declare exact HTTPS raster image URLs under `network.images` and use the
+same explicit image-only policy to construct a declarative image node:
+
+```ts
+import activityWorker from '@sharpichka/sdk/activity-worker';
+const imagePolicy = { images: ['https://cdn.example.org/picture.png'] };
+const view = activityWorker.view('stack', imagePolicy)
+  .addImage(imagePolicy.images[0]!, 'Illustration')
+  .build();
+// pass imagePolicy into createApp options too
+```
+
+The host must independently pass the *reviewed and consented* exact image list
+to `createViewSession(context, imagePolicy)`. The SDK does not pass image bytes,
+credentials or permission tokens to a Worker. Without that explicit policy,
+every image is denied. Extra HTTP/media/panel permissions are rejected rather
+than inherited. A worker controls only declarative URL/alt nodes; the trusted
+host mediates raster retrieval, uses opaque local Blob URLs, and removes all
+images on revocation. A developer-supplied policy is only local validation, not
+an authorization grant. Guest network, HTML/SVG, arbitrary HTTP and media are
+not admitted by this candidate.
