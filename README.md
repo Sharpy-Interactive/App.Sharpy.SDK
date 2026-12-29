@@ -197,3 +197,18 @@ const decision = policy.explain('publish', roles, { not: 'team.suspended' });
 ```
 
 Check the subject and resource with `matchesScope` before binding membership. Use complete verified evidence for negative rules. Missing roles count as absent. Evaluate again on the server for every protected operation. Browser results are suitable for display only.
+
+## Host queue and player bindings
+
+The queue and player entry points define generic, typed host contracts.
+Importing the SDK does not select a channel, open a network connection or confer
+permissions. A host binds its own authorized implementation via
+`sharpy.queue.create(() => backend)` and `sharpy.player.create(() => backend)`.
+The existing hosted Low Code sandbox continues to expose only its own reviewed,
+limited commands; never pass a trusted host backend into an untrusted script.
+
+The queue facade forwards order attribution, expected-owner/context checks and
+cancellation, without accepting a permission-bypass option. The platform backend
+still owns authorization, admission checks, persistence and playback. The
+`sharpy.queue.createLocal(state)` factory is reserved for a host that owns the
+live queue store.

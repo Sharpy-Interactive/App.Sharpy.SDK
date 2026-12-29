@@ -41,6 +41,14 @@
         "types": "./dist/node.d.ts",
         "import": "./dist/node.js"
       }
+    },
+    "./queue": {
+      "types": "./dist/queue.d.ts",
+      "import": "./dist/queue.js"
+    },
+    "./player": {
+      "types": "./dist/player.d.ts",
+      "import": "./dist/player.js"
     }
   },
   "files": [
@@ -51,8 +59,9 @@
   ],
   "scripts": {
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "prepare": "npm run build"
+    "test": "npm run build && node --test tests/*.test.mjs && npm run test:types",
+    "prepare": "npm run build",
+    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck tests/types/host-bindings.ts"
   },
   "devDependencies": {
     "typescript": "5.9.3"

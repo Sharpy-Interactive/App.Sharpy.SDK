@@ -1,3 +1,5 @@
+import { queue } from './queue.js';
+import { player } from './player.js';
 import { permissions } from './permissions.js';
 import { sharpy as activitySdk } from './activities.js';
 import { sharpy as runtimeSdk } from './console.js';
@@ -5,7 +7,7 @@ import { sharpy as panelsSdk } from './panels.js';
 import { SDK_VERSION } from './core.js';
 
 /** Browser-safe developer namespace. Actual hosted Console scripts have their own bounded namespace. */
-export const sharpy = Object.freeze({ permissions,
+export const sharpy = Object.freeze({ permissions, queue, player,
   activities: activitySdk.activities,
   runtime: runtimeSdk.runtime,
   panels: panelsSdk.panels,
@@ -17,3 +19,6 @@ export type { PanelsService, PanelApp, PanelViewBuilder, PanelTransport, PanelOp
 export type { Locale, LocalizedText, Json } from './core.js';
 
 export type { RoleFacts, RoleRule, PermissionDecision } from './permissions.js';
+
+export type { QueueBackend, QueueAddOptions, QueueBackendOptions } from './queue.js';
+export type { PlayerBackend } from './player.js';

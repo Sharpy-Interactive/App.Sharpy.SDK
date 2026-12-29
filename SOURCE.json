@@ -15,9 +15,9 @@
     "src/core.ts":
       "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
     "src/index.ts":
-      "f9511f724c777cab57da62b141c848369fe30643f924a7f455d8a7fa01189c97",
+      "9a1badaec0a23522463f93135705e32dbea01d307183aff09f35f053cf58d7c9",
     "src/node.ts":
-      "d0dc341e5a0dcc9bd28e90ca0e1afb93011c0c80ffb4d3a81310dbf20a845e70",
+      "06af8750e3b7ccf1c4ddaf64727598e32332a184ac04d3be9eb0849cf181bd19",
     "src/panel-scopes.ts":
       "4640abad112ccf0597cb5f52d3fa002b139a9970babf4989b86822ae5eaf206a",
     "src/panel-wire.ts":
@@ -26,6 +26,10 @@
       "ceb780a2edb554e91b3cea732587a4c15a581983cedb1f236e63af2d06521530",
     "src/permissions.ts":
       "3ad9395004b06583eb3cf5b5b9535aa12a817b05bfc765ccde8148aad509ed04",
+    "src/player.ts":
+      "9e4ee2c592e7ecd67f65d280fbcee4f49264909d2917071c5bad560920e56fa6",
+    "src/queue.ts":
+      "ccb1fbb489a24ed8d36a030e83e3bbc0ef5d723c9d08dbb12125f28cad054174",
     "src/tricks.ts":
       "253ab7cdf18aa6d7bc8ca6abe6c3fa8bfa73952b9e9f4a6de03fb3ce88b75137"
   }
