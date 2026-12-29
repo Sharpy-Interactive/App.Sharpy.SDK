@@ -4,13 +4,14 @@ One repository with independent, object-oriented TypeScript SDKs. Inspired by We
 
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
-| `@sharpichka/sdk` | `sharpy` | Browser-safe services and host bindings: activities, runtime, panels, permissions, queue, player |
+| `@sharpichka/sdk` | `sharpy` | Browser-safe services and host bindings: activities, runtime, panels, permissions, queue, player, state, achievements |
 | `@sharpichka/sdk/activities` | `sharpy.activities`, Activity builder | Strict v1 Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `sharpy.runtime`, ConsoleScript | Existing low-code domain context and seven hook contracts |
 | `@sharpichka/sdk/panels` | `sharpy.panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
 | `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
 | `@sharpichka/sdk/queue` | `queue` | Typed queue backend and local queue adapters |
 | `@sharpichka/sdk/player` | `player` | Typed player backend adapter |
+| `@sharpichka/sdk/achievements` | `achievements` | Immutable catalog and typed, authorized host bindings |
 | `@sharpichka/sdk/state` | `state` | Bounded cooldowns, polls, rate limits and timers |
 | `@sharpichka/sdk/bot` | `sharpy.bot` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `sharpy.tricks` | Node-only Universal Game SDK v1 diagnostic journal |
@@ -31,12 +32,12 @@ The SDK is a convenience layer, not a sandbox or authority. Sharpy host admissio
 
 Read the complete [English manual](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/EN) or [русскоязычное руководство](https://github.com/Sharpy-Interactive/App.Sharpy.SDK/wiki/RU). The versioned documentation is also available in [English](docs/wiki/en/Home.md) and [Russian](docs/wiki/ru/Home.md). Both include all SDKs and host mechanisms, API reference, examples, host lifecycle, security, and troubleshooting.
 
-Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.3.0 to use the host bindings and runtime state.
+Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/Template.Sharpy.Bot) or [Template.Sharpy.Activity](https://github.com/Sharpy-Interactive/Template.Sharpy.Activity). Choose **Use this template**, then follow the repository README. Both templates pin an exact npm SDK version and commit their lockfiles. Install 0.4.0 for the achievements SDK.
 
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.3.0
+npm install --save-exact @sharpichka/sdk@0.4.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, the exact tested Git source is also available:
@@ -224,3 +225,7 @@ cancellation, without accepting a permission-bypass option. The platform backend
 still owns authorization, admission checks, persistence and playback. The
 `sharpy.queue.createLocal(state)` factory is reserved for a host that owns the
 live queue store.
+
+## Achievements
+
+Define immutable catalogs with localized metadata and counter/threshold progress. Use `catalog.read(adapter)` for capability-bound reads and `catalog.connectHost(adapter)` only from trusted host code. Permissions, authoritative events, progress transactions and idempotent unlocking belong to the host. See [English](docs/wiki/en/Achievements.md) and [Russian](docs/wiki/ru/Achievements.md) documentation.

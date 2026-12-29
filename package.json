@@ -1,6 +1,6 @@
 {
   "name": "@sharpichka/sdk",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -53,6 +53,10 @@
     "./state": {
       "types": "./dist/runtime-state.d.ts",
       "import": "./dist/runtime-state.js"
+    },
+    "./achievements": {
+      "types": "./dist/achievements.d.ts",
+      "import": "./dist/achievements.js"
     }
   },
   "files": [
@@ -65,7 +69,7 @@
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
     "test": "npm run build && node --test tests/*.test.mjs && npm run test:types",
     "prepare": "npm run build",
-    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck --experimentalDecorators tests/types/host-bindings.ts tests/types/permission-guards.ts"
+    "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck --experimentalDecorators tests/types/host-bindings.ts tests/types/permission-guards.ts tests/types/achievements.ts"
   },
   "devDependencies": {
     "typescript": "5.9.3"

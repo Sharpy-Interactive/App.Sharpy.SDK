@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Add independent generic Achievements SDK, immutable metadata catalog, counter/threshold builder, read-only clients and explicit trusted host adapters.
+- Keep authorization, state persistence and idempotent achievement grants in the host.
+
 ## 0.3.0
 
 - Add bounded, host-configured in-memory cooldowns, unique-voter polls, sliding-window rate limits, timer scheduler and serialized deadline scheduler in `sharpy.state`.

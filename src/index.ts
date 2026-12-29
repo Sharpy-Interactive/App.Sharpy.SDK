@@ -1,3 +1,4 @@
+import { achievements } from './achievements.js';
 import { state } from './runtime-state.js';
 import { queue } from './queue.js';
 import { player } from './player.js';
@@ -8,7 +9,7 @@ import { sharpy as panelsSdk } from './panels.js';
 import { SDK_VERSION } from './core.js';
 
 /** Browser-safe developer namespace. Actual hosted Console scripts have their own bounded namespace. */
-export const sharpy = Object.freeze({ permissions, queue, player, state,
+export const sharpy = Object.freeze({ permissions, queue, player, state, achievements,
   activities: activitySdk.activities,
   runtime: runtimeSdk.runtime,
   panels: panelsSdk.panels,
@@ -26,3 +27,6 @@ export type { QueueBackend, QueueAddOptions, QueueBackendOptions } from './queue
 export type { PlayerBackend } from './player.js';
 
 export type { Clock, CooldownOptions, CooldownStore, VoteOptions, VoteResult, VoteStore, RateLimiterOptions, RateLimiter, SchedulerOptions, Scheduler, TimerHost, ScheduledJobInfo, DeadlineSchedulerOptions, DeadlineScheduler, ScheduleTick } from './runtime-state.js';
+
+export { AchievementCapabilityError, AchievementBuilder } from './achievements.js';
+export type { AchievementDefinition, AchievementText, AchievementProgress, AchievementState, AchievementReadAdapter, AchievementHostAdapter } from './achievements.js';
