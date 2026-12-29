@@ -65,6 +65,71 @@ export function parseActivityWorkerMessage(value: unknown): ActivityWorkerMessag
   return node && isActivityNode(node) ? { kind: 'render', view: node } : null;
 }
 
+/** Extract only currently enabled button IDs from a validated render tree. */
+function activeButtons(node: ActivityNode): Set<string> {
+  const buttons = new Set<string>();
+  function visit(value: ActivityNode): void {
+    if (value.type === 'button' && !value.disabled) buttons.add(value.id);
+    else if (value.type === 'stack' || value.type === 'row') value.children.forEach(visit);
+  }
+  visit(node);
+  return buttons;
+}
+
+/** A host-side view session for the exact hosted-worker-v1 wire. This is a
+ * local protocol state machine, not a sandbox, lease or authorization layer.
+ * Construct only after independent host admission of a reviewed artifact;
+ * the host must terminate its isolated transport when receive() fails, and
+ * recheck the session lease and authorization before every message/event. */
+export class ActivityWorkerViewSession {
+  #context: ActivityWorkerContext;
+  #state: 'waiting' | 'started' | 'closed' = 'waiting';
+  #buttons = new Set<string>();
+
+  constructor(context: ActivityWorkerContext) {
+    const message = parseActivityHostMessage({ kind: 'init', context });
+    if (!message || message.kind !== 'init') throw new Error('invalid_activity_context');
+    this.#context = message.context;
+    Object.freeze(this);
+  }
+  /** Emit one immutable context, never a user ID, token or scope grant. */
+  getInitMessage(): Extract<ActivityHostMessage, { kind: 'init' }> {
+    if (this.#state === 'closed') throw new Error('activity_session_closed');
+    if (this.#state === 'started') {
+      this.close();
+      throw new Error('duplicate_activity_init');
+    }
+    this.#state = 'started';
+    return { kind: 'init', context: this.#context };
+  }
+  /** A null return means no render may enter the host UI. Fail closed even
+   * on well-formed messages sent before initialization. */
+  receive(value: unknown): ActivityNode | null {
+    if (this.#state !== 'started') {
+      this.close();
+      return null;
+    }
+    const message = parseActivityWorkerMessage(value);
+    if (!message) {
+      this.close();
+      return null;
+    }
+    this.#buttons = activeButtons(message.view);
+    return message.view;
+  }
+  /** Only the most recently accepted render can authorize button routing.
+   * A host must still validate its own authorization and rate limits. */
+  press(id: string): Extract<ActivityHostMessage, { kind: 'event' }> | null {
+    return this.#state === 'started' && this.#buttons.has(id)
+      ? { kind: 'event', id, action: 'press' } : null;
+  }
+  isClosed(): boolean { return this.#state === 'closed'; }
+  close(): void {
+    this.#state = 'closed';
+    this.#buttons.clear();
+  }
+}
+
 export class ActivityViewBuilder {
   #layout: 'stack' | 'row';
   #children: ActivityNode[] = [];
@@ -114,12 +179,7 @@ export class ActivityWorkerApp {
     if (!this.#context || this.#closed) throw new Error('activity_not_initialized');
     const message = parseActivityWorkerMessage({ kind: 'render', view: view instanceof ActivityViewBuilder ? view.build() : view });
     if (!message) throw new Error('invalid_activity_view');
-    const buttons = new Set<string>();
-    function visit(node: ActivityNode): void {
-      if (node.type === 'button' && !node.disabled) buttons.add(node.id);
-      else if (node.type === 'stack' || node.type === 'row') node.children.forEach(visit);
-    }
-    visit(message.view);
+    const buttons = activeButtons(message.view);
     this.#port.postMessage(message);
     this.#buttons = buttons;
     return this;
@@ -165,6 +225,7 @@ const activityWorker = Object.freeze({
   runtime: ACTIVITY_WORKER_RUNTIME,
   view: (layout: 'stack' | 'row' = 'stack') => new ActivityViewBuilder(layout),
   createApp: (port: ActivityWorkerTransport, options: ActivityWorkerOptions) => new ActivityWorkerApp(port, options),
+  createViewSession: (context: ActivityWorkerContext) => new ActivityWorkerViewSession(context),
 });
 
 export default activityWorker;

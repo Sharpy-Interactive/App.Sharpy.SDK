@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage } from '@sharpichka/sdk/activity-worker';
+import { Worker } from 'node:worker_threads';
+import worker, { ActivityWorkerViewSession, parseActivityWorkerRuntime, parseActivityHostMessage, parseActivityWorkerMessage } from '@sharpichka/sdk/activity-worker';
 import activities, { isActivityAvailable } from '@sharpichka/sdk/activities';
 const init = {kind:'init',context:{activityId:'demo',view:'overview'}};
 const press = id => ({kind:'event',id,action:'press'});
@@ -78,4 +79,63 @@ test('pending callback cannot accumulate events; close prevents late render', as
   receive(init);await flush();receive(press('go'));receive(press('go'));receive(press('go'));
   assert.equal(runs,1);app.close();release();await flush();await flush();
   assert.equal(sent.length,1);assert.equal(port.onmessage,null);
+});
+
+
+test('host view session rejects malformed or early messages, duplicate init and private context', () => {
+  const context = {...init.context};
+  const first = worker.createViewSession(context);
+  context.view = 'forged';
+  assert.deepEqual(first.getInitMessage(),init);
+  assert(Object.isFrozen(first));
+  assert.throws(() => first.getInitMessage(), /duplicate_activity_init/);
+  assert(first.isClosed());
+  assert.throws(() => first.getInitMessage(), /activity_session_closed/);
+  assert.throws(() => new ActivityWorkerViewSession({...context, userId:'private'}), /invalid_activity_context/);
+  const early = worker.createViewSession(init.context);
+  assert.equal(early.receive({kind:'render',view:{type:'text',text:'Hi'}}),null);
+  assert(early.isClosed());
+  for(const payload of [{kind:'scope',id:'x'}, {kind:'render',view:{type:'image',url:'https://example.com/image.png',alt:'x'}},
+    {kind:'render',view:{type:'button',id:'ok',label:'OK'},extra:true}]) {
+    const host=worker.createViewSession(init.context);host.getInitMessage();
+    assert.equal(host.receive(payload),null);assert(host.isClosed());
+    assert.equal(host.press('ok'),null);
+  }
+});
+
+
+test('host view routing rejects stale, disabled and forged buttons and updates from defensive copies', () => {
+  const host=worker.createViewSession(init.context);assert.equal(host.press('yes'),null);
+  host.getInitMessage();
+  const original=worker.view().addButton('yes','Yes').addButton('no','No',true).build();
+  const accepted=host.receive({kind:'render',view:original});
+  assert.deepEqual(accepted,original);
+  original.children[0].id='changed';accepted.children[0].id='changed-again';
+  assert.deepEqual(host.press('yes'),press('yes'));
+  for(const id of ['no','changed','changed-again','forged'])assert.equal(host.press(id),null);
+  host.receive({kind:'render',view:{type:'heading',text:'Done'}});
+  assert.equal(host.press('yes'),null);
+  host.close();host.close();assert(host.isClosed());
+  assert.equal(host.receive({kind:'render',view:original}),null);
+});
+
+test('host and standalone activity complete the unchanged v1 protocol through a real worker thread', async t => {
+  const source = `import { parentPort } from 'node:worker_threads';
+import worker from '${import.meta.resolve('@sharpichka/sdk/activity-worker')}';
+const transport={onmessage:null,postMessage:data=>parentPort.postMessage(data)};
+parentPort.on('message', data=>transport.onmessage?.({data}));
+worker.createApp(transport,{onInit(context,app){app.render(worker.view().addHeading(context.view).addButton('go','Go'));},onPress(id,app){app.render(worker.view().addText(id));}});`;
+  const thread = new Worker(new URL('data:text/javascript,'+encodeURIComponent(source)),{type:'module'});
+  t.after(() => thread.terminate());
+  const host = worker.createViewSession({activityId:'standalone',view:'game'});
+  const next = () => new Promise((resolve,reject) => {
+    const onError = error => {thread.off('message',onMessage);reject(error);};
+    const onMessage = value => {thread.off('error',onError);resolve(host.receive(value));};
+    thread.once('error',onError);thread.once('message',onMessage);
+  });
+  const initial=next();thread.postMessage(host.getInitMessage());
+  assert.deepEqual(await initial,{type:'stack',children:[{type:'heading',text:'game'},{type:'button',id:'go',label:'Go'}]});
+  const update=next();thread.postMessage(host.press('go'));
+  assert.deepEqual(await update,{type:'stack',children:[{type:'text',text:'go'}]});
+  assert.equal(host.press('go'),null);
 });

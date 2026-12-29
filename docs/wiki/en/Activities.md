@@ -87,6 +87,27 @@ worker.createApp(port, {
 - `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No capability for account data or grants. Network declarations on metadata are not callable on this path.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` are validation primitives; host must enforce isolation, limits, review, immutable digest, lease and authorization independently. `isActivityAvailable(manifest, account, now?)` is generic UTC eligibility only. Product-specific reserved IDs and visibility belong to the private host catalog, not the public SDK.
 
+### Host-side message lifecycle (0.8.0)
+
+The reusable `ActivityWorkerViewSession` (or `activityWorker.createViewSession(context)`) validates the other end of the exact v1 protocol. Create a fresh instance per admitted activity/view, not per package or account. A trusted host selects the immutable package, isolates execution, and verifies permissions and lease before handling **every** message. The SDK class does not install a transport or renew permission.
+
+```ts
+const session = activityWorker.createViewSession({activityId: 'winter-puzzle', view: 'overview'});
+// After independent host admission and isolated transport handshake:
+transport.postMessage(session.getInitMessage());
+// On worker message, after checking lease and current authorization:
+const view = session.receive(message);
+if (!view) {
+  session.close();
+  terminateTransport(); // host owns termination
+} else renderValidatedNodes(view);
+// On a host-controlled button press, check authorization and rate limits again:
+const event = session.press(buttonId);
+if (event) transport.postMessage(event);
+```
+
+`getInitMessage()` succeeds exactly once; a repeated initialization closes the session and throws. `receive()` before initialization, after close, or with malformed/unsupported messages returns null and leaves the session closed. Only known enabled IDs in the latest validated render can generate a press; stale/disabled/unknown IDs return null, and no event is returned after close. `isClosed()` exposes lifecycle state. `close()` is idempotent and only clears local state: the trusted host must independently terminate its Worker and detach its transport on revocation, lease expiry, malformed messages or navigation. This protocol provides no identity, network or achievement commands.
+
 ### Scope model (manifest v2)
 
 ```ts

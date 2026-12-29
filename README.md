@@ -240,7 +240,7 @@ Define immutable catalogs with localized metadata and counter/threshold progress
 
 ## Hosted activity worker (0.5.0)
 
-`activityWorker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).
+`activityWorker` builds bounded declarative text/heading/stack/row/button views and handles the exact admitted worker protocol. Its runtime marker belongs in the immutable package inventory, not the activity manifest. No user identity, network, scope or entitlement capabilities are exposed by the SDK. Host integrators can use `activityWorker.createViewSession(context)` to emit one init, validate render messages and route only the currently enabled buttons; the host still owns transport isolation, leases, revocation, rate limits and authorization. Actual host review and isolation remain authoritative. See [English](docs/wiki/en/Activities.md) / [Russian](docs/wiki/ru/Activities.md).
 
 ## Activity achievement rules (0.8)
 

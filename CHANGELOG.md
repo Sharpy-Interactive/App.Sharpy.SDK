@@ -2,6 +2,8 @@
 
 ## 0.8.0
 
+- Add reusable host-side activity view sessions for the exact v1 worker protocol, strict receive-state validation and latest-render button routing.
+
 - Add typed TS/JS rule bindings against reviewed declarative JSON achievement definitions, exact coverage checks, and immutable bounded progress proposals.
 - Preserve the v2 reviewed manifest contract and scoped host authorization; no arbitrary remote rule execution, new grants, or worker authority.
 
