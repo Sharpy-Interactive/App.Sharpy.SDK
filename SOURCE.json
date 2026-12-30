@@ -9,7 +9,8 @@
     "src/activity-scopes.ts": "c933aab441bf267cfd93d77d9712dc6b232cad30b4f77b9824fb7a82e2da97a9",
     "src/activity-worker.ts": "f4e55b58986e900beb185d301984a504b10a4044eee1996b541c6a463be204ab",
     "src/blog.ts": "58c7daf5c17102733129bcda284e0567ffdb6a41e5fce1e2a3138f05b34025ac",
-    "src/bot.ts": "c02fea905cffca10ec8350e49162cd8ca5e707d270073fbbf28bf20f56c970ed",
+    "src/bot-menus.ts": "a28304690af2aed2c861733f8730c5e6508a42fc90deb18660fef721940ed2ae",
+    "src/bot.ts": "19b87d9c69a4112529c58427168a6ff8c25d34f75cff147bd1413adb429a2e08",
     "src/console-declarations.ts": "f3299080631cd8e27c449481cc2c1036badd755d009405fa30582c78932852aa",
     "src/console-events.ts": "28cf6eb6bc4c7cceddafff2caff4dd22f82eea1cd3b89827cb103bff12a12190",
     "src/console.ts": "876237f4b75e9bce955775a47343877d1171baadfb4f7c5152857c387f60221a",
@@ -25,6 +26,7 @@
     "src/player.ts": "5abc0bf8f6eaa87abca943ce70c28b6ca3d271d2b7f0e155a9db74d62f534076",
     "src/queue.ts": "e7893a01ce6f93086c39520a45ca81761d60d60689c3dbc17e1b47f5604d5cfd",
     "src/runtime-state.ts": "996c476243394081c09d93e0f0231183d383950988d73033acd13c7be33c64d7",
+    "src/services.ts": "09445a29d28cf75c34893cbb8afe7e45f7b037026ef16163454286310ac8e386",
     "src/social-boundary.ts": "89db285f892e0936a28655925e735dbc5e15e89cde0f98bb21ca7b7e181bfa8e",
     "src/tricks.ts": "62936e87a0b4e1dfe5a495f5bc50944aa83f100c1568a0ec8cacb0694b54fc1a",
     "src/types.ts": "583791a12440d2805873e0aa79b3168cb45e489dc4aecdf23eb318a14a96bbb5"
