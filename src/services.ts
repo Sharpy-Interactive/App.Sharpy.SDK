@@ -75,3 +75,34 @@ export class Services {
   }
 }
 export default Object.freeze(new Services());
+
+type OperationName<T> = {
+  [K in keyof T]-?: T[K] extends (...args: never[]) => unknown ? K : never
+}[keyof T] & string;
+
+/**
+ * Build a narrow host for trusted modules. Select operations in host code,
+ * never from a guest request. Return values still need host-side filtering.
+ * This is neither a sandbox nor a replacement for server authorization.
+ */
+export function selectOperations<Host extends object, const K extends OperationName<Host>>(
+  host: Host, names: readonly K[], signal: AbortSignal,
+): Readonly<Pick<Host, K>> {
+  const selected = Object.create(null) as Pick<Host, K>;
+  for (const name of names) {
+    if (typeof name !== 'string' || ['constructor', 'prototype', '__proto__'].includes(name)
+        || Object.hasOwn(Object.prototype, name) || Object.hasOwn(selected, name)) {
+      throw new TypeError('invalid_operation');
+    }
+    const operation = Object.getOwnPropertyDescriptor(host, name)?.value;
+    if (typeof operation !== 'function') throw new TypeError('invalid_operation');
+    Object.defineProperty(selected, name, {
+      enumerable: true,
+      value: (...args: unknown[]) => {
+        signal.throwIfAborted();
+        return Reflect.apply(operation, host, args);
+      },
+    });
+  }
+  return Object.freeze(selected);
+}

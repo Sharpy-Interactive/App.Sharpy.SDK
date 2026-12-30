@@ -89,7 +89,7 @@
   ],
   "scripts": {
     "build": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
-    "test": "npm run build && node --test tests/*.test.mjs && npm run test:types && npm run test:ambient",
+    "test": "node scripts/check-sdk-source.mjs && npm run build && node --test tests/*.test.mjs && npm run test:types && npm run test:ambient",
     "prepare": "npm run build",
     "test:types": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck --experimentalDecorators tests/types/host-bindings.ts tests/types/permission-guards.ts tests/types/achievements.ts tests/types/activity-worker.ts tests/types/activity-overlay.ts tests/types/activity-operations.ts tests/types/social.ts",
     "test:ambient": "tsc --noEmit --strict --exactOptionalPropertyTypes --noUncheckedIndexedAccess --noPropertyAccessFromIndexSignature --target ES2022 --module NodeNext --moduleResolution NodeNext --lib ES2022,DOM --skipLibCheck tests/types/ambient-array.d.ts src/panel-wire.ts src/activity-worker.ts src/activity-overlay.ts src/activity-operations.ts src/activities.ts src/achievements.ts src/social-boundary.ts src/messages.ts src/blog.ts src/notifications.ts"
