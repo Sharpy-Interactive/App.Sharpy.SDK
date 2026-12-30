@@ -19,6 +19,7 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/messages` | `messages` | Scoped host-bound conversation metadata and private message operations |
 | `@sharpichka/sdk/blog` | `blog` | Public post metadata and separate own draft bindings |
 | `@sharpichka/sdk/notifications` | `notifications` | Own inbox metadata, count and explicit mark-read bindings |
+| `@sharpichka/sdk/premium` | `premium` | Explicitly bound current-account Premium status (boolean only) |
 | `@sharpichka/sdk/bot` | `botSdk` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `tricksSdk` | Node-only Universal Game SDK v1 diagnostic journal |
 
@@ -276,3 +277,24 @@ export function open(host: Host) {
 Await `instance.ready` to observe setup failures. Call and await `instance.dispose()` on removal. Disposal aborts immediately, waits for setup to settle, then runs cleanup in reverse order. Setup must honor cancellation. Early disposal can prevent setup altogether. This helper does not isolate untrusted scripts or authorize actions.
 
 Node transports can use `new MenuDispatcher(port).dispatch({ actor, command, arg, token })` from `@sharpichka/sdk/bot`. Supply a typed `MenuPort<Actor>`. Authenticate the actor in the provider adapter and validate grants and action tokens in the handler. Dispatch invokes the handler once and propagates errors.
+
+## Current-account Premium capability
+
+`premium:own:read` is an explicit **read-only, host-bound** capability. The module
+does not determine subscriptions, prices, limits, purchase status or billing
+history. It cannot look up other accounts.
+
+```ts
+import premium from '@sharpichka/sdk/premium';
+
+// Trusted host only. readCurrentAccountPremium must enforce the current
+// authenticated account and the exact operation grant at the authoritative API.
+const client = premium.bind({ isActive: readCurrentAccountPremium }, hasCurrentSessionScope);
+const active: boolean = await client.isActive();
+```
+
+The host gate must deny by default, check the exact scope before and after the
+request and bind to the current account/session. Missing capability, account
+switch, revocation or provider failure is an error, not `false`. This is a
+contract for trusted hosts; no live platform endpoint, panel/worker/Console
+grant or default consent is enabled merely by importing the SDK.

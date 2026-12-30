@@ -24,6 +24,7 @@
     "src/permission-guards.ts": "f30dacdc2be37e24ac1422f2cc1a2b27f308c009011ffd6edc72bf058688a622",
     "src/permissions.ts": "01cd6570bb70907ce618851db58b41459050d3eea04df4cda7c0164f2e9c1d24",
     "src/player.ts": "5abc0bf8f6eaa87abca943ce70c28b6ca3d271d2b7f0e155a9db74d62f534076",
+    "src/premium.ts": "9efd8e84330b82295343cbf806aaa8655f63924ffe3a94171db07e8829caea3b",
     "src/queue.ts": "e7893a01ce6f93086c39520a45ca81761d60d60689c3dbc17e1b47f5604d5cfd",
     "src/runtime-state.ts": "996c476243394081c09d93e0f0231183d383950988d73033acd13c7be33c64d7",
     "src/services.ts": "09445a29d28cf75c34893cbb8afe7e45f7b037026ef16163454286310ac8e386",
