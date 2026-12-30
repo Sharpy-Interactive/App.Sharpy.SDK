@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a read-only, host-bound Premium boolean capability with explicit `premium:own:read` authorization. No subscription calculations, account lookup, billing data, platform grants or routes.
+
 ## 0.9.0
 
 - Breaking authoring change: `activities.define(config)` replaces the fluent manifest builder. Import four strict `locales/{en,ru,uk,be}.json` files, use JavaScript Date values for seasonal availability, and author `worker/activity.ts` at the fixed generated `dist/worker/activity.js` entrypoint. Reviewed v2 JSON remains compatible; no runtime loader is added.
