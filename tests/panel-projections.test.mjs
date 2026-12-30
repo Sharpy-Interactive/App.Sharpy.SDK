@@ -6,6 +6,7 @@ const emptyNetwork = {images:[],media:[],http:[]};
 const achievement = {id:'frontier_gold',title:'Gold',description:'Finish',ownerPercent:1.2};
 const card = {id:'card-demo',title:'Card',issuer:'demo',rarity:'rare',rating:'sfw'};
 const projections = {
+  'premium:own:read': {active:false},
   'achievements:public:read': {items:[achievement]},
   'cards:showcase:read': {items:[card]},
   'cards:showcase:own:read': {items:[card],visible:false},
@@ -59,4 +60,21 @@ test('owner projections are sensitive and cannot be paired with external network
   const explained={...base,sensitiveRationales:[{scope,reason:'Own history',where:'History view'}]};
   assert(panels.validateCapabilities(explained));
   assert.equal(panels.validateCapabilities({...explained,runtime:{...base.runtime,network:{...emptyNetwork,images:['https://example.com/image.png']}}}),null);
+});
+
+test('Premium declaration requires rationale, disallows networking and never authorizes or selects another account',async()=>{
+ const scope='premium:own:read';
+ const base={permissions:[scope],runtime:{network:emptyNetwork,panelHeights:{list:200,grid:720}}};
+ const explained={...base,sensitiveRationales:[{scope,reason:'Own Premium status',where:'Owner panel'}]};
+ assert.equal(panels.validateCapabilities(base),null);
+ assert(panels.validateCapabilities(explained));
+ assert.equal(panels.validateCapabilities({...explained,runtime:{...base.runtime,network:{...emptyNetwork,http:['https://example.com/']}}}),null);
+ for(const data of [{active:1},{active:true,userId:'me'},{active:true,expiresAt:'2027-01-01'},{}]) assert.equal(runtimeScopeResponse({scope,data},scope),null);
+ const sent=[];
+ const port={onmessage:null,postMessage(message){sent.push(message)}};
+ const app=panels.connect(port,{network:emptyNetwork,permissions:[scope],onInit(){}});
+ port.onmessage({data:{kind:'init',context:{layoutMode:'grid',grantedScopes:[]}}});
+ await assert.rejects(app.getData(scope),/panel_scope_denied/);
+ assert.equal(sent.some(m=>m.kind==='scope'),false);
+ app.close();
 });

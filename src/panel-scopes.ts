@@ -9,7 +9,7 @@ export const PUBLIC_BROKER_SCOPES = [
   'achievements:public:read', 'cards:showcase:read', 'sbr:leaderboard:read', 'profile:statistics:read',
 ] as const;
 export const SENSITIVE_BROKER_SCOPES = [
-  'playlists:owner:count:read', 'blog:drafts:count:read',
+  'playlists:owner:count:read', 'blog:drafts:count:read', 'premium:own:read',
   'cards:showcase:own:read', 'sbr:history:read', 'profile:statistics:own:read',
 ] as const;
 export const BROKER_SCOPES = [...PUBLIC_BROKER_SCOPES, ...SENSITIVE_BROKER_SCOPES] as const;

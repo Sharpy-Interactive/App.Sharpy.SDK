@@ -178,6 +178,7 @@ export function runtimeScopeResponse(value: unknown, scope: BrokerScope): object
   if (!envelope || !exactKeys(envelope, ['scope', 'data']) || envelope['scope'] !== scope) return null;
   const data = record(envelope['data']);
   if (!data) return null;
+  if (scope === 'premium:own:read') return Object.hasOwn(data, 'active') && exactKeys(data, ['active']) && typeof data['active'] === 'boolean' ? { active: data['active'] } : null;
   if (isPanelProjectionScope(scope)) return parsePanelProjection(scope, data);
   const count = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   const bounded = (value: unknown, length: number): value is string => typeof value === 'string' && value.length <= length;

@@ -31,6 +31,7 @@ export interface ScopeResults {
   'catalog:extensions:public:read': { total: number; items: { title: string; description: string }[] };
   'playlists:owner:count:read': { count: number };
   'blog:drafts:count:read': { count: number };
+  'premium:own:read': { active: boolean };
   'achievements:public:read': { items: PanelAchievementDisplay[] };
   'cards:showcase:read': { items: PanelCardDisplay[] };
   'cards:showcase:own:read': { items: PanelCardDisplay[]; visible: boolean };
