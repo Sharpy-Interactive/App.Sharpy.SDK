@@ -50,6 +50,24 @@ Public metadata is limited to ID, public username, slug, title, access category 
 
 No raw subject/body, actor identity, support tickets or target links. Empty IDs are rejected, never interpreted as "mark all". No other user ID, admin or impersonation parameter.
 
+## Premium status
+
+| Method | Scope | Result |
+|---|---|---|
+| isActive() | premium:own:read | boolean for the current authorized account |
+
+Import `premium` from `@sharpichka/sdk/premium` and use the explicit trusted host
+binding, not a plan lookup, entitlement calculator or billing API. The host
+derives the account from the current verified session. The exact grant is
+checked before access and after the async response; the API must independently
+authorize each call. There is no account argument, plan, limits, payment,
+amount, subscription history, purchase or mutation. Missing binding, revoked
+grant, account switch or provider failure is an error, not `false`.
+Create a fresh binding after switching accounts; do not cache the status as
+authority. The SDK does not activate a panel, activity, Console or browser
+grant or install an endpoint. Only an independently reviewed host integration
+may expose it.
+
 ## Sharpy integration status
 
 These modules are host contracts and strict validators. Individual first-party host routes may be implemented separately; registering a browser facade or granting a Console, activity or panel capability requires explicit scoped, session-revision-bound entry points; the legacy UI endpoints alone do not form such a broker. Private operations must reject delegated/admin impersonation contexts even if the existing UI permits them. Public blog reads may be bound separately with an anonymous-equivalent projection. See private integration mapping prepared with the platform maintainers.
