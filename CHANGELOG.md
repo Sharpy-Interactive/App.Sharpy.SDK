@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 (release candidate; not published)
+
+- Add bounded reviewed achievement-definition and current-viewer state reads to the hosted activity worker SDK. No worker credentials, arbitrary targets, network or achievement writes. Requires corresponding reviewed host support.
+
 ## 0.10.0
 
 - Add a read-only, host-bound Premium boolean capability with explicit `premium:own:read` authorization. No subscription calculations, account lookup, billing data, platform grants or routes.

@@ -7,7 +7,7 @@
     "src/activity-operations.ts": "75049cad9f7f00780a7ee33c53d7a56cfc39f73866f2a5b5b8e20e3803177484",
     "src/activity-overlay.ts": "42d22b654631ff4312493fb100bdb2dacdab6d528d719d4757fc16d037a12550",
     "src/activity-scopes.ts": "c933aab441bf267cfd93d77d9712dc6b232cad30b4f77b9824fb7a82e2da97a9",
-    "src/activity-worker.ts": "f4e55b58986e900beb185d301984a504b10a4044eee1996b541c6a463be204ab",
+    "src/activity-worker.ts": "ecd94937bd65900933a38b3d4cfe214f37ec2b467bbfae0239503fb71ca660f9",
     "src/blog.ts": "58c7daf5c17102733129bcda284e0567ffdb6a41e5fce1e2a3138f05b34025ac",
     "src/bot-menus.ts": "a28304690af2aed2c861733f8730c5e6508a42fc90deb18660fef721940ed2ae",
     "src/bot.ts": "19b87d9c69a4112529c58427168a6ff8c25d34f75cff147bd1413adb429a2e08",

@@ -31,3 +31,11 @@ const imageView=worker.view('stack',imagePolicy).addImage('https://cdn.example.o
 void imageView;
 // @ts-expect-error a panel network policy is not an activity image declaration
 worker.createViewSession({activityId:'demo',view:'overview'},{images:[],media:[],http:[]});
+
+void app.achievements.listDefinitions(3, null);
+void app.achievements.getDefinition('first');
+void app.achievements.getState('first');
+// @ts-expect-error a worker cannot choose another viewer
+void app.achievements.getState('first', {kind:'authorized',reference:'other'});
+// @ts-expect-error no achievement write capability exposed
+void app.achievements.unlock('first');

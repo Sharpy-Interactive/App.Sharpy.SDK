@@ -91,8 +91,9 @@ worker.createApp(port, {
 ```
 
 - Host → worker: `{kind:'init',context:{activityId,view}}` (one initialization) and `{kind:'event',id,action:'press'}`.
-- Worker → host: `{kind:'render',view}` only. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules; no image/media or fetch/scope by default. The separate 0.9 candidate adds consented raster view syntax only, described below. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
-- `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No capability for account data or grants. Network declarations on metadata are not callable on this path.
+- Worker → host: `{kind:'render',view}` for rendering. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules; no media or direct fetch/scope. Raster images require reviewed consent, described below. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
+- 0.11.0 candidate: the separate narrow achievement read request/reply uses the same isolated transport. Call `app.achievements.getDefinition(id)`, `listDefinitions(limit=3,cursor=null)`, or `getState(id)`; the host checks the approved definitions/self-progress scope and lease on each call. Handle rejection rather than fake state. No arbitrary subjects, network, writes or tokens. The existing render parser remains render-only.
+- `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No account identity or write/grant capability. Network declarations on metadata are not callable on this path.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` are validation primitives; host must enforce isolation, limits, review, immutable digest, lease and authorization independently. `isActivityAvailable(manifest, account, now?)` is generic UTC eligibility only. Product-specific reserved IDs and visibility belong to the private host catalog, not the public SDK.
 
 ### Host-side message lifecycle (0.8.0)
@@ -114,7 +115,7 @@ const event = session.press(buttonId);
 if (event) transport.postMessage(event);
 ```
 
-`getInitMessage()` succeeds exactly once; a repeated initialization closes the session and throws. `receive()` before initialization, after close, or with malformed/unsupported messages returns null and leaves the session closed. Only known enabled IDs in the latest validated render can generate a press; stale/disabled/unknown IDs return null, and no event is returned after close. `isClosed()` exposes lifecycle state. `close()` is idempotent and only clears local state: the trusted host must independently terminate its Worker and detach its transport on revocation, lease expiry, malformed messages or navigation. This protocol provides no identity, network or achievement commands.
+`getInitMessage()` succeeds exactly once; a repeated initialization closes the session and throws. `receive()` before initialization, after close, or with malformed/unsupported messages returns null and leaves the session closed. Only known enabled IDs in the latest validated render can generate a press; stale/disabled/unknown IDs return null, and no event is returned after close. `isClosed()` exposes lifecycle state. `close()` is idempotent and only clears local state: the trusted host must independently terminate its Worker and detach its transport on revocation, lease expiry, malformed messages or navigation. This render-only helper provides no identity, direct network or achievement commands. A trusted host routes the separately validated 0.11.0 read-only achievement request/reply protocol before calling receive().
 
 ### Semantic overlay vocabulary (0.8.0)
 
@@ -211,3 +212,20 @@ host mediates raster retrieval, uses opaque local Blob URLs, and removes all
 images on revocation. A developer-supplied policy is only local validation, not
 an authorization grant. Guest network, HTML/SVG, arbitrary HTTP and media are
 not admitted by this candidate.
+
+## Reviewed achievement reads in a hosted worker
+
+Use `app.achievements.getDefinition(id)`, `listDefinitions(limit = 3, cursor = null)`
+or `getState(id)` inside an initialized `activityWorker.createApp`. Definitions
+return `{definition,revision}`; the list returns `{items,nextCursor}`; state is
+`{progress,unlocked,unlockedAt}`. Use `nextCursor` for the next page, at most
+three definitions per request. A manifest requests
+`achievements:definitions:read:activity` and/or `achievements:progress:read:self`,
+but review plus the currently authorized host lease decides whether each operation
+is available. A guest receives no self-progress grant; admin preview does not
+implicitly grant reads. Catch rejected requests and display unavailable rather
+than manufacturing a local durable state. The API never accepts another subject,
+activity, bearer token, or grant from the worker. No writes, unlocks, HTTP URLs or
+arbitrary API methods are supported. Host authorization and persistence remain
+outside the SDK; this protocol is not itself a security boundary.
+

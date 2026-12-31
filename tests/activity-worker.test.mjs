@@ -178,3 +178,82 @@ test('worker-side image syntax must be declared separately; bytes and lease neve
   assert.equal('requestImage' in app,false);assert.equal('requestHttp' in app,false);
   assert.throws(()=>app.render({type:'image',url:url+'?x=1',alt:'x'}),/invalid_activity_view/);
 });
+
+test('achievement protocol accepts only bounded current-activity reads, exact replies and no subjects', async () => {
+  const {parseActivityAchievementRequest,parseActivityAchievementResult} = await import('@sharpichka/sdk/activity-worker');
+  const get = {kind:'request',id:'a-1',request:{kind:'achievement',operation:'getDefinition',achievementId:'first'}};
+  assert.deepEqual(parseActivityAchievementRequest(get),get);
+  const def = {definition:{id:'first',title:'First',description:'Win',progress:{kind:'counter',target:3}},revision:1};
+  assert.deepEqual(parseActivityAchievementResult(get.request,def),def);
+  for(const request of [
+    {...get.request,activityId:'foreign'}, {...get.request,subject:{kind:'authorized',reference:'other'}},
+    {...get.request,lease:'secret'}, {...get.request,operation:'unlock'},
+    {kind:'achievement',operation:'listDefinitions',limit:4,cursor:null},
+    {kind:'achievement',operation:'listDefinitions',limit:3,cursor:'../foreign'},
+    {kind:'http',url:'https://example.org/'},
+  ]) assert.equal(parseActivityAchievementRequest({...get,request}),null);
+  for(const raw of [{...def,extra:'private'}, {...def,definition:{...def.definition,id:'other'}},
+    {...def,definition:{...def.definition,icon:'https://example.org/logo.png'}},
+    {...def,revision:-1}]) assert.equal(parseActivityAchievementResult(get.request,raw),null);
+  assert.equal(parseActivityAchievementResult({kind:'achievement',operation:'getState',achievementId:'first'},
+    {progress:0,unlocked:false,unlockedAt:null,ownerId:'private'}),null);
+  assert.equal(parseActivityAchievementResult({kind:'achievement',operation:'listDefinitions',limit:3,cursor:'first'},
+    {items:[def],nextCursor:'first'}),null);
+});
+
+test('standalone worker uses normal SDK methods through the real worker thread response wire', async t => {
+  const source = `import { parentPort } from 'node:worker_threads';
+import worker from '${import.meta.resolve('@sharpichka/sdk/activity-worker')}';
+const transport = {onmessage:null,postMessage:data=>parentPort.postMessage(data)};
+parentPort.on('message', data=>transport.onmessage?.({data}));
+worker.createApp(transport,{async onInit(_,app){
+ const page = await app.achievements.listDefinitions();
+ const definition = await app.achievements.getDefinition(page.items[0].definition.id);
+ const state = await app.achievements.getState(definition.definition.id);
+ app.render(worker.view().addText(definition.definition.title+': '+state.progress));
+}});`;
+  const thread = new Worker(new URL('data:text/javascript,'+encodeURIComponent(source)),{type:'module'});
+  t.after(()=>thread.terminate());
+  function next() {return new Promise((resolve,reject)=>{
+    const failed=error=>{thread.off('message',received);reject(error);};
+    const received=value=>{thread.off('error',failed);resolve(value);};
+    thread.once('message',received);thread.once('error',failed);
+  });}
+  let awaited = next();thread.postMessage(init);
+  const requests = [];
+  const def = {definition:{id:'first',title:'First',description:'Win',progress:{kind:'counter',target:3}},revision:1};
+  for(const expected of [
+    [{kind:'achievement',operation:'listDefinitions',limit:3,cursor:null},{items:[def],nextCursor:null}],
+    [{kind:'achievement',operation:'getDefinition',achievementId:'first'},def],
+    [{kind:'achievement',operation:'getState',achievementId:'first'},{progress:2,unlocked:false,unlockedAt:null}],
+  ]) {
+    const message = await awaited;
+    requests.push(message);
+    assert.deepEqual(message.request,expected[0]);
+    assert.deepEqual(Object.keys(message).sort(),['id','kind','request']);
+    awaited=next();thread.postMessage({kind:'response',id:message.id,ok:true,result:expected[1]});
+  }
+  assert.equal(new Set(requests.map(request=>request.id)).size,3);
+  assert.deepEqual(await awaited,{kind:'render',view:{type:'stack',children:[{type:'text',text:'First: 2'}]}});
+});
+
+test('denial rejects without fake progress; malformed reply fails closed, pending closes with app', async () => {
+  const {port,sent,receive}=transport();
+  const app = worker.createApp(port,{onInit(){}});
+  receive(init);await flush();
+  assert.equal(typeof app.achievements.unlock,'undefined');
+  assert.equal(typeof app.achievements.setProgress,'undefined');
+  const denied=app.achievements.getState('first');
+  receive({kind:'response',id:sent.at(-1).id,ok:false,error:'achievement_capability_unavailable'});
+  await assert.rejects(denied,/achievement_capability_unavailable/);
+  const unsettled=app.achievements.getState('first');
+  receive({kind:'response',id:sent.at(-1).id,ok:true,result:{progress:0,unlocked:false,unlockedAt:null,ownerId:'private'}});
+  await assert.rejects(unsettled,/invalid_achievement_reply/);
+  assert.equal(app.getContext(),null);
+  const f=transport(),other=worker.createApp(f.port,{onInit(){}});
+  f.receive(init);await flush();
+  const requests=Array.from({length:4},()=>other.achievements.getState('first').catch(error=>error.message));
+  await assert.rejects(other.achievements.getState('first'),/achievement_request_limit/);
+  other.close();
+  assert.deepEqual(await Promise.all(requests),Array(4).fill('activity_session_closed'));
+});
