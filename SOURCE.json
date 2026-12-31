@@ -17,6 +17,7 @@
     "src/core.ts": "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
     "src/messages.ts": "ccfded98912e9324fbd4d4c5ba0791652e300a3cbcd6747fcfc52ae1f6ef3ad6",
     "src/notifications.ts": "8cecb893c2b072b1e9a0908cd8d0de7b7da4e1b95b0bcd3f00ffe39a27f66247",
+    "src/panel-package.ts": "6d1a7c878717274eac2ab24d06f560ac7827a63b3e694a5535db85fc70c684ac",
     "src/panel-projections.ts": "f058ae8677d406d3172870a00d05f5973c4c21c60165bb0d7bb0639874ca51c6",
     "src/panel-scopes.ts": "05e20397b20f647332cd1763241b15a76f913a39f8d614cdf87b9f99daf7b24c",
     "src/panel-wire.ts": "9a5911a9a5af089c03f739b25b51a6f8d15fc27f7aa4081b23c777ac250e81e8",

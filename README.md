@@ -10,6 +10,7 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/activity-operations` | `activityOperations` | Typed host-bound activity operation allowlists |
 | `@sharpichka/sdk/activities` | `activities`, Activity builder | Strict v2 scoped Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `consoleSdk`, ConsoleScript | Existing low-code domain context and seven hook contracts |
+| `@sharpichka/sdk/panel-package` | named exports | Portable panel manifest/artifact metadata parser (no authorization) |
 | `@sharpichka/sdk/panels` | `panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
 | `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
 | `@sharpichka/sdk/queue` | `queue` | Typed queue backend and local queue adapters |
@@ -329,3 +330,22 @@ request and bind to the current account/session. Missing capability, account
 switch, revocation or provider failure is an error, not `false`. This is a
 contract for trusted hosts; no live platform endpoint, panel/worker/Console
 grant or default consent is enabled merely by importing the SDK.
+
+## Portable panel package metadata
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'ru-RU');
+```
+
+This pure JSON parser validates bounded v1 manifest/artifact shape, declared scope
+partition, locale keys, heights, file entries and digest syntax. It does **not**
+check actual file bytes or signatures, grant scopes, authorize authorship, approve
+network requests, or reserve platform names. Both the upload UI and server must
+independently verify file digests, exact reviewed scopes, private naming policy,
+network declarations and ownership before approval. An official
+`sharpy-*` package can be parsed; a third-party uploader must enforce reserved IDs
+according to host policy. The 0.11.0 candidate must be published before installing
+this module from npm.

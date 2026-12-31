@@ -959,3 +959,22 @@ The example assumes the JSON declares the `winner` achievement. Each declared ID
 `evaluate(evidence)` returns read-only `{id,progress,completed,unlocked}` proposals; `evaluateOne(id,evidence)` selects a definition. A true/false condition maps to target/zero; numeric progress must be finite, within the declared target and integral for counters. For a rule whose unlock condition is independent from target completion, return the exact object `{progress:number,unlocked:boolean}` (a valid finish may unlock at zero or partial progress). A false proposal never implies revoke/reset: the host applies its own monotonic and authorization rules. Callback errors and invalid progress propagate without awarding anything. Conditions should be pure and use explicit evidence; the SDK does not sandbox arbitrary callbacks or verify evidence. The proposal is not stored progress, an entitlement, identity or an authority receipt.
 
 **Host boundary:** do not run imported repository TS/JS in the platform API process. Review the immutable JSON metadata and actual artifact, and independently verify trusted first-party event or server-side evidence before updating durable progress or granting anything. A worker evaluation never establishes authority. Existing reviewed manifests remain compatible, and all scope and receipt requirements continue unchanged.
+
+
+## Portable panel package metadata (0.11.0 candidate)
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'en');
+```
+
+The parser checks bounded JSON, v1 fields, locale texts, scope partition,
+panel heights, declared source size, file entries and digest syntax.
+These are untrusted declarations, not installed permissions or verified proof.
+The host verifies actual bytes/digests, reserved IDs, reviewed scope rationales,
+network policy and author ownership. No source is executed and no credentials
+are handled by the parser. Official package names are structurally valid;
+authorization and brand/name reservations belong to the host. This subpath is
+part of the source candidate and must not be assumed available in npm before publication.
