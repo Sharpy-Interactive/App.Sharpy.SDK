@@ -46,7 +46,7 @@ Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/
 ## Install
 
 ```sh
-npm install --save-exact @sharpichka/sdk@0.9.0
+npm install --save-exact @sharpichka/sdk@0.10.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, choose a reviewed immutable Git commit:

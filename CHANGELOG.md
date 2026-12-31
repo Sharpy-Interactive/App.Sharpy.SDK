@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - Add a read-only, host-bound Premium boolean capability with explicit `premium:own:read` authorization. No subscription calculations, account lookup, billing data, platform grants or routes.
 
