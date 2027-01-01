@@ -27,6 +27,7 @@ The SDK provides typed, object-oriented developer interfaces and reusable host m
 14. [Messages, Blog and Notifications](Social.md) — bounded social host adapters, own-account and public projections.
 
 15. [Lyrics providers](Lyrics.md) — provider selection, authorization, synchronized text and manual search/edit contracts.
+16. [Annual recap](Recap.md) — bounded self-only annual listening aggregate, scope gate and explicit optional actions.
 
 ## Status and boundaries
 
