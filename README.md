@@ -20,6 +20,7 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/messages` | `messages` | Scoped host-bound conversation metadata and private message operations |
 | `@sharpichka/sdk/blog` | `blog` | Public post metadata and separate own draft bindings |
 | `@sharpichka/sdk/notifications` | `notifications` | Own inbox metadata, count and explicit mark-read bindings |
+| `@sharpichka/sdk/lyrics` | Named exports | Provider-neutral lyrics resolver, authorized LRCLIB and Boidu cache-only adapters |
 | `@sharpichka/sdk/premium` | `premium` | Explicitly bound current-account Premium status (boolean only) |
 | `@sharpichka/sdk/bot` | `botSdk` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `tricksSdk` | Node-only Universal Game SDK v1 diagnostic journal |
@@ -349,3 +350,7 @@ network declarations and ownership before approval. An official
 `sharpy-*` package can be parsed; a third-party uploader must enforce reserved IDs
 according to host policy. The 0.11.0 candidate must be published before installing
 this module from npm.
+
+## Lyrics providers
+
+The provider-neutral lyrics module, LRCLIB/Boidu keyless adapters and manual-search/edit contracts are documented in [English](docs/wiki/en/Lyrics.md) and [Russian](docs/wiki/ru/Lyrics.md). Provider rights checks and private licensed credentials belong to the host.

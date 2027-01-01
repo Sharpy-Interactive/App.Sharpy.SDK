@@ -188,7 +188,7 @@ A reviewed activity manifest may include `achievements` (1–100 unique stable I
 The host binds every definition to the stable activity/achievement ID and verifies existing progression rule kind/target when accepting new repository versions. Only the reviewed version may update title, description or icon for existing holders; progress and awards may not be reset by a metadata update or removal/reintroduction of a definition. There is no edit, archive, or delete SDK operation.
 
 
-### Reviewed raster image view nodes (0.9.0 candidate)
+### Reviewed raster image view nodes (0.9.0+)
 
 The Worker protocol still does **not** contain network requests. A developer
 may declare exact HTTPS raster image URLs under `network.images` and use the

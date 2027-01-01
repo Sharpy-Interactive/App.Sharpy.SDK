@@ -2,7 +2,7 @@
 
 [← Documentation home](Home.md) · [Русский](../ru/Reference.md)
 
-Independent subpaths export their default service, along with named types and primitives where applicable. No root aggregate exists. Bot and Tricks are Node-only. Shared types are available via `@sharpichka/sdk/types`; use `@sharpichka/sdk/activity-worker` for worker lifecycle. Hosted Console virtual imports are distinct from npm entry points. All paths below use the `@sharpichka/sdk/` prefix.
+Independent subpaths export a default service where applicable; `panel-package` provides named exports only. No root aggregate exists. Bot and Tricks are Node-only. Shared types are available via `@sharpichka/sdk/types`; use `@sharpichka/sdk/activity-worker` for worker lifecycle. Hosted Console virtual imports are distinct from npm entry points. All paths below use the `@sharpichka/sdk/` prefix.
 
 ## Activities
 
@@ -23,6 +23,35 @@ Independent subpaths export their default service, along with named types and pr
 | | toJSON() | ActivityManifest copy |
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale`, and `LocalizedText` are source types. Manifest and canonical availability constraints: [Activities](Activities.md).
+
+### Hosted activity Worker (`activity-worker`, 0.11.0 candidate)
+
+| Object/method | Return |
+| --- | --- |
+| `activityWorker.createApp(transport, options)` | ActivityWorkerApp |
+| `activityWorker.view(layout?, imagePolicy?)` | ActivityViewBuilder |
+| `app.getContext()` | readonly activityId/view pair or null |
+| `app.render(viewOrBuilder)`, `app.close()` | app, void |
+| `app.achievements.listDefinitions(limit = 3, cursor = null)` | Promise<AchievementDefinitionPage> (items of definition/revision, nextCursor) |
+| `app.achievements.getDefinition(achievementId)` | Promise<VersionedAchievementDefinition> |
+| `app.achievements.getState(achievementId)` | Promise<AchievementState> (progress, unlocked, unlockedAt) |
+| `parseActivityAchievementRequest(value)`, `parseActivityAchievementReply(value)` | exact request/reply or null |
+| `parseActivityAchievementResult(request, value)` | validated bounded result or null |
+
+Only the reviewed current activity and signed-in viewer can be read. Definitions require
+`achievements:definitions:read:activity`; self progress requires
+`achievements:progress:read:self` and an account launch. These are requested scopes,
+not grants. Call the reader after initialization, catch rejected requests and do not infer
+persisted progress from a local game. A supporting trusted host must independently bind
+the exact artifact, current scope and lease; admin preview or older hosts may deny reads.
+At most three definitions per page, four unresolved requests, 200 requests per app
+instance, and the host may set stricter limits. No direct HTTP/network, arbitrary subject,
+write/award operation or credential is exposed by this reader. The render-only
+`parseActivityWorkerMessage` and `ActivityWorkerViewSession` remain unchanged; a host
+routes the separate reviewed read request first. See [Activities](Activities.md) and
+[Achievements](Achievements.md).
+
+
 
 ## Activity overlay vocabulary (`activity-overlay`)
 
@@ -78,6 +107,25 @@ Hosted script `sharpy` and per-run listener namespaces are separate from tooling
 | | close() | void |
 
 `PanelOptions` combines declared permissions, network, init/error/press callbacks. The application object is supplied in both init and press callbacks. `PanelTransport` is the worker's explicit `postMessage/onmessage` pair. Full scope list: [Panels](Panels.md).
+
+### Portable panel metadata (`panel-package`, 0.11.0 candidate)
+
+| Named export | Return |
+| --- | --- |
+| `parsePanelPackageMetadata(manifestText, artifactText)` | PortablePanelMetadata or throws a bounded validation error |
+| `panelLocale(localized, requested)` | selected string (requested locale, base locale, EN, RU, first entry) |
+| `MAX_PANEL_METADATA_BYTES` | 65,536 bytes per JSON resource |
+| `PANEL_PACKAGE_FILES` | readonly exact three input filenames |
+
+This subpath has named exports only. The parser checks shape, declaration partition,
+locale, dimensions, file descriptors and digest syntax, not the actual bytes or a
+signature. It returns untrusted `permissions`, optional `requiredPermissions` and
+`optionalPermissions`, `network` and `sensitiveRationales`. These are declarations,
+not authority. Host validation must verify actual SHA-256 values, source admission,
+permissions, author, brand reservations and network allowlists. No code execution,
+file reading, package installation or admission occurs. See [Panels](Panels.md).
+
+
 
 ## Bot (Node-only)
 

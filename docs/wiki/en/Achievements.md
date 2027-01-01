@@ -80,3 +80,18 @@ The example assumes the JSON declares the `winner` achievement. Each declared ID
 `evaluate(evidence)` returns read-only `{id,progress,completed,unlocked}` proposals; `evaluateOne(id,evidence)` selects a definition. A true/false condition maps to target/zero; numeric progress must be finite, within the declared target and integral for counters. For a rule whose unlock condition is independent from target completion, return the exact object `{progress:number,unlocked:boolean}` (a valid finish may unlock at zero or partial progress). A false proposal never implies revoke/reset: the host applies its own monotonic and authorization rules. Callback errors and invalid progress propagate without awarding anything. Conditions should be pure and use explicit evidence; the SDK does not sandbox arbitrary callbacks or verify evidence. The proposal is not stored progress, an entitlement, identity or an authority receipt.
 
 **Host boundary:** do not run imported repository TS/JS in the platform API process. Review the immutable JSON metadata and actual artifact, and independently verify trusted first-party event or server-side evidence before updating durable progress or granting anything. A worker evaluation never establishes authority. Existing reviewed manifests remain compatible, and all scope and receipt requirements continue unchanged.
+
+## Read reviewed achievements inside an imported Worker (0.11.0 candidate)
+
+The imported worker uses the narrow `app.achievements` reader in its normal
+`activityWorker.createApp` lifecycle, not `connectScopedAchievementHost`.
+`listDefinitions(3, null)` returns a page of versioned reviewed definitions
+and `nextCursor`; `getDefinition(id)` reads one definition; `getState(id)`
+returns only the current signed-in viewer’s `progress/unlocked/unlockedAt`.
+The host independently checks the exact artifact and requested/approved definition
+or self-progress scope. Guests cannot read self progress. Catch denial (including
+preview or unsupported host); never claim local rule results were stored. The
+trusted server adapter can be bound only by the actual private implementation.
+No write operation is exposed to the imported worker by this version.
+
+See [Worker reference](Reference.md#hosted-activity-worker-activity-worker-0110-candidate).

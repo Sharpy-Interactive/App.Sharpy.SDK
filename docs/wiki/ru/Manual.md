@@ -67,7 +67,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Остальные безопасные для браузера модули: permissions, queue, player, state, achievements и activity-worker. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements, activity-worker, activity-overlay, activity-operations и panel-package (именованные экспорты). Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';
@@ -494,7 +494,7 @@ SDK не является границей безопасности. Его пр
 
 ## 8. Справочник публичного API
 
-Независимые подпути экспортируют default-сервис и необходимые именованные типы и примитивы. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
+Независимые подпути экспортируют default-сервис там, где он предусмотрен; у `panel-package` только именованные экспорты. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
 
 ### Activities
 
@@ -515,6 +515,35 @@ SDK не является границей безопасности. Его пр
 | | toJSON() | копия ActivityManifest |
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale` и `LocalizedText` — типы исходников. Ограничения манифеста и канонической доступности: [Activities](Activities.md).
+
+### Worker активности (`activity-worker`, кандидат 0.11.0)
+
+| Объект/метод | Результат |
+| --- | --- |
+| `activityWorker.createApp(transport, options)` | ActivityWorkerApp |
+| `activityWorker.view(layout?, imagePolicy?)` | ActivityViewBuilder |
+| `app.getContext()` | readonly-пара activityId/view или null |
+| `app.render(viewOrBuilder)`, `app.close()` | app, void |
+| `app.achievements.listDefinitions(limit = 3, cursor = null)` | Promise<AchievementDefinitionPage> (массив definition/revision, nextCursor) |
+| `app.achievements.getDefinition(achievementId)` | Promise<VersionedAchievementDefinition> |
+| `app.achievements.getState(achievementId)` | Promise<AchievementState> (progress, unlocked, unlockedAt) |
+| `parseActivityAchievementRequest(value)`, `parseActivityAchievementReply(value)` | точный запрос/ответ или null |
+| `parseActivityAchievementResult(request, value)` | ограниченный проверенный результат или null |
+
+Разрешено чтение только текущей проверенной активности и состояния текущего вошедшего
+зрителя. Для определений нужен `achievements:definitions:read:activity`, для своего
+прогресса — `achievements:progress:read:self` и запуск с аккаунтом. Это заявленные
+скоупы, а не предоставленные права. Вызывайте после инициализации, обрабатывайте отказ
+и не подменяйте сохранённый прогресс локальной игрой. Поддерживающий хост отдельно
+связывает точный артефакт, актуальное разрешение и lease; предпросмотр администратора
+и старые хосты могут отказать. Максимум три определения на страницу, четыре
+незавершённых запроса, 200 запросов на экземпляр приложения; хост может установить
+более строгие лимиты. Нет прямой сети, выбора чужого аккаунта, записи/выдачи достижений
+или учётных данных. `parseActivityWorkerMessage` и `ActivityWorkerViewSession`
+по-прежнему проверяют только отображение; хост отдельно обрабатывает запрос чтения.
+См. [Activities](Activities.md) и [Achievements](Achievements.md).
+
+
 
 ### Инструменты Console
 
@@ -549,6 +578,26 @@ SDK не является границей безопасности. Его пр
 | | close() | void |
 
 `PanelOptions` объединяет заявленные разрешения, сеть, callbacks init/error/press. Объект приложения передаётся обоим callbacks init и press. `PanelTransport` — явная пара `postMessage/onmessage` Worker. Полный каталог скоупов: [Panels](Panels.md).
+
+### Метаданные переносимой панели (`panel-package`, кандидат 0.11.0)
+
+| Именованный экспорт | Результат |
+| --- | --- |
+| `parsePanelPackageMetadata(manifestText, artifactText)` | PortablePanelMetadata или ошибка проверки |
+| `panelLocale(localized, requested)` | строка (запрошенная локаль, базовая локаль, EN, RU, первая запись) |
+| `MAX_PANEL_METADATA_BYTES` | 65 536 байт на JSON-ресурс |
+| `PANEL_PACKAGE_FILES` | readonly-список трёх точных имён файлов |
+
+У подпути только именованные экспорты. Парсер проверяет структуру, разделение
+заявленных прав, локализации, размеры, описания файлов и синтаксис хеша, но не
+фактические байты и не подпись. Возвращаемые `permissions`, необязательные
+`requiredPermissions` и `optionalPermissions`, `network` и `sensitiveRationales`
+являются недоверенными декларациями, а не правами. Хост отдельно сверяет SHA-256,
+допуск исходника, права, владельца, зарезервированные имена и белые списки сети.
+Выполнения кода, чтения файлов, установки пакета и допуска парсер не производит.
+См. [Panels](Panels.md).
+
+
 
 ### Bot (только Node)
 
