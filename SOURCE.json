@@ -15,6 +15,7 @@
     "src/console-events.ts": "28cf6eb6bc4c7cceddafff2caff4dd22f82eea1cd3b89827cb103bff12a12190",
     "src/console.ts": "876237f4b75e9bce955775a47343877d1171baadfb4f7c5152857c387f60221a",
     "src/core.ts": "67f87d0de0abe9b929e63da0c84649fd9025c56eecec9ea9dbc5d15f8f13be81",
+    "src/lyrics.ts": "cdfbe51c55b6dcaf589f72905cadcaf80b4d9f4dbd660a871cffbfeebf212d12",
     "src/messages.ts": "ccfded98912e9324fbd4d4c5ba0791652e300a3cbcd6747fcfc52ae1f6ef3ad6",
     "src/notifications.ts": "8cecb893c2b072b1e9a0908cd8d0de7b7da4e1b95b0bcd3f00ffe39a27f66247",
     "src/panel-package.ts": "6d1a7c878717274eac2ab24d06f560ac7827a63b3e694a5535db85fc70c684ac",
