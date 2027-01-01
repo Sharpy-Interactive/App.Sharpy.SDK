@@ -21,6 +21,7 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/blog` | `blog` | Public post metadata and separate own draft bindings |
 | `@sharpichka/sdk/notifications` | `notifications` | Own inbox metadata, count and explicit mark-read bindings |
 | `@sharpichka/sdk/lyrics` | Named exports | Provider-neutral lyrics resolver, authorized LRCLIB and Boidu cache-only adapters |
+| `@sharpichka/sdk/recap` | `recap` | Strict current-account annual listening aggregate; separately gated playlist/share preparation |
 | `@sharpichka/sdk/premium` | `premium` | Explicitly bound current-account Premium status (boolean only) |
 | `@sharpichka/sdk/bot` | `botSdk` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `tricksSdk` | Node-only Universal Game SDK v1 diagnostic journal |
@@ -350,6 +351,16 @@ network declarations and ownership before approval. An official
 `sharpy-*` package can be parsed; a third-party uploader must enforce reserved IDs
 according to host policy. The 0.11.0 candidate must be published before installing
 this module from npm.
+
+## Annual recap capability
+
+See [English](docs/wiki/en/Recap.md) or [Russian](docs/wiki/ru/Recap.md). The
+current-account annual aggregate is a strict projection, with explicit
+coverage and unknown duration/months represented by null. Read, own-playlist
+creation, and local card preparation have separately reviewed sensitive
+scopes. The binding accepts no account selector, caller date filter, media
+URL or arbitrary output destination. The candidate adds no worker transport
+or platform grants; host-side authorization and telemetry are mandatory.
 
 ## Lyrics providers
 

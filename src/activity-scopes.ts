@@ -7,15 +7,23 @@ export const ACHIEVEMENT_SCOPES = Object.freeze([
   'achievements:progress:read:authorized', 'achievements:progress:write:authorized',
   'achievements:unlock', 'achievements:grant', 'achievements:revoke',
 ] as const);
-export const ACTIVITY_SCOPES = Object.freeze([...ACTIVITY_LAUNCH_SCOPES, ...ACHIEVEMENT_SCOPES] as const);
+/** Account-private annual aggregates and two explicit optional actions. */
+export const RECAP_SCOPES = Object.freeze([
+  'music:recap:own:read',
+  'music:recap:own:playlist:create',
+  'music:recap:own:share:prepare',
+] as const);
+export const ACTIVITY_SCOPES = Object.freeze([...ACTIVITY_LAUNCH_SCOPES, ...ACHIEVEMENT_SCOPES, ...RECAP_SCOPES] as const);
 export type ActivityLaunchScope = (typeof ACTIVITY_LAUNCH_SCOPES)[number];
 export type AchievementScope = (typeof ACHIEVEMENT_SCOPES)[number];
+export type RecapScope = (typeof RECAP_SCOPES)[number];
 export type ActivityScope = (typeof ACTIVITY_SCOPES)[number];
 export const SENSITIVE_ACTIVITY_SCOPES = Object.freeze([
   'achievements:definitions:create:activity',
   'achievements:progress:write:self', 'achievements:progress:read:authorized', 'achievements:progress:write:authorized',
   'achievements:unlock', 'achievements:grant', 'achievements:revoke',
-] as const satisfies readonly AchievementScope[]);
+  ...RECAP_SCOPES,
+] as const satisfies readonly ActivityScope[]);
 export type SensitiveActivityScope = (typeof SENSITIVE_ACTIVITY_SCOPES)[number];
 export type ActivityScopeJustifications = Readonly<Partial<Record<SensitiveActivityScope, string>>>;
 export type ActivityLaunchMode = 'guest' | 'account';

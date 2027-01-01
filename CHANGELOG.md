@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0 (Recap candidate; not published)
+
+- Add current-account annual recap DTO and separately reviewed read/playlist/share preparation capabilities via `@sharpichka/sdk/recap`. Strict period, coverage, rank and time checks, data-only bounded output, no account selector or automatic publication. Trusted in-process bindings only; no worker transport or host scope activation.
+
 ## 0.11.0 (release candidate; not published)
 
 - Add provider-neutral lyrics lookup/matching, manual-search/edit contracts and opt-in documented LRCLIB and Boidu cache-only adapters as `@sharpichka/sdk/lyrics`. Authorization and licensed provider configuration remain host responsibilities; no provider activated by import.

@@ -303,8 +303,8 @@ export class ActivitiesService {
 }
 export default Object.freeze(new ActivitiesService());
 
-export { ACTIVITY_SCOPES, ACTIVITY_LAUNCH_SCOPES, ACHIEVEMENT_SCOPES, SENSITIVE_ACTIVITY_SCOPES,
+export { ACTIVITY_SCOPES, ACTIVITY_LAUNCH_SCOPES, ACHIEVEMENT_SCOPES, RECAP_SCOPES, SENSITIVE_ACTIVITY_SCOPES,
   effectiveActivityScopes, parseActivityScopes, parseActivityScopeJustifications } from './activity-scopes.js';
-export type { ActivityScope, ActivityLaunchScope, ActivityLaunchMode, AchievementScope, ActivityScopeJustifications, SensitiveActivityScope } from './activity-scopes.js';
+export type { ActivityScope, ActivityLaunchScope, ActivityLaunchMode, AchievementScope, RecapScope, ActivityScopeJustifications, SensitiveActivityScope } from './activity-scopes.js';
 
 export { isActivityAchievementIcon } from './achievements.js';
