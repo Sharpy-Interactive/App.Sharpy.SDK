@@ -1,6 +1,7 @@
 import { copyJson, exact, isSlug, record, utcTime } from './core.js';
 import { defineActivityAchievement, type AchievementDefinition, type AchievementDefinitionPage, type AchievementState, type VersionedAchievementDefinition } from './achievements.js';
 import { parseRuntimeNetwork, parseRuntimeView, type RuntimeNode } from './panel-wire.js';
+import { parseRecapProjection, type RecapReadResult } from './recap.js';
 
 /** Marker in the reviewed package inventory, not the legacy activity manifest.
  * Declaring it does not admit or execute the artifact. */
@@ -28,7 +29,7 @@ export type ActivityHostMessage =
   | { kind: 'event'; id: string; action: 'press' };
 /** Existing renderer message type remains compatible with render-only hosts. */
 export type ActivityWorkerMessage = { kind: 'render'; view: ActivityNode };
-export type ActivityWorkerOutgoingMessage = ActivityWorkerMessage | ActivityAchievementRequest;
+export type ActivityWorkerOutgoingMessage = ActivityWorkerMessage | ActivityAchievementRequest | ActivityRecapRequest;
 
 /** A page size of three bounds the worst-case four-locale definition payload
  * within the transport's 64 KiB message limit. No owner, activity, token,
@@ -49,6 +50,98 @@ export interface ActivityWorkerAchievementReader {
   listDefinitions(limit?: number, cursor?: string | null): Promise<AchievementDefinitionPage>;
   getDefinition(achievementId: string): Promise<VersionedAchievementDefinition>;
   getState(achievementId: string): Promise<AchievementState>;
+}
+
+/** The worker can ask only for its authenticated host's November projection.
+ * No owner, period, scope, provider ID, token, URL, or arbitrary method. */
+export const ACTIVITY_RECAP_SCOPE = 'music:recap:own:read' as const;
+export const ACTIVITY_RECAP_REQUEST_LIMIT = 12;
+export const ACTIVITY_RECAP_TIMEOUT_MS = 8_000;
+export type ActivityRecapRead = { kind: 'recap'; operation: 'getCurrentSeason' };
+export type ActivityRecapRequest = { kind: 'request'; id: string; request: ActivityRecapRead };
+export type ActivityRecapReply =
+  | { kind: 'response'; id: string; ok: true; result: unknown }
+  | { kind: 'response'; id: string; ok: false; error: 'recap_capability_unavailable' | 'recap_read_unavailable' };
+export interface ActivityWorkerRecapReader {
+  getCurrentSeason(): Promise<RecapReadResult>;
+}
+
+const recapIdPattern = /^r-(?:[1-9]|1[0-2])$/;
+const isRecapId = (value: unknown): value is string => typeof value === 'string' && recapIdPattern.test(value);
+export function parseActivityRecapRequest(value: unknown): ActivityRecapRequest | null {
+  const message = copyMessage(value);
+  if (!message || !exact(message, ['kind', 'id', 'request']) || message['kind'] !== 'request' ||
+      !isRecapId(message['id'])) return null;
+  const request = record(message['request']);
+  if (!request || !exact(request, ['kind', 'operation']) || request['kind'] !== 'recap' ||
+      request['operation'] !== 'getCurrentSeason') return null;
+  return Object.freeze({ kind: 'request', id: message['id'],
+    request: Object.freeze({ kind: 'recap', operation: 'getCurrentSeason' }) });
+}
+
+export function parseActivityRecapReply(value: unknown): ActivityRecapReply | null {
+  const message = copyMessage(value);
+  if (message?.['kind'] !== 'response' || !isRecapId(message['id'])) return null;
+  if (message['ok'] === true && exact(message, ['kind', 'id', 'ok', 'result'])) {
+    return { kind: 'response', id: message['id'], ok: true, result: message['result'] };
+  }
+  const error = message['error'];
+  if (message['ok'] === false && exact(message, ['kind', 'id', 'ok', 'error']) &&
+      (error === 'recap_capability_unavailable' || error === 'recap_read_unavailable')) {
+    return { kind: 'response', id: message['id'], ok: false, error };
+  }
+  return null;
+}
+
+function currentRecapYear(nowMs: number): number | null {
+  if (!Number.isFinite(nowMs)) return null;
+  const now = new Date(nowMs), year = now.getUTCFullYear();
+  return now.getUTCMonth() === 10 && year >= 2027 && year <= 2099 ? year : null;
+}
+
+/** Host supplies its own clock and calls this before returning data; the worker
+ * independently checks the originating season and receipt time. No optional
+ * action may be advertised by this read-only wire. */
+export function parseActivityRecapResult(value: unknown, nowMs: number): RecapReadResult | null {
+  const year = currentRecapYear(nowMs);
+  // Even out-of-season the only permissible answer is a bare unavailable DTO.
+  const envelope = copyMessage(value);
+  if (envelope?.['status'] === 'ready' &&
+      (envelope['canCreatePlaylist'] !== false || envelope['canShareCard'] !== false)) return null;
+  const projection = parseRecapProjection(value, year ?? 2027);
+  if (!projection || projection.status === 'unavailable') return projection;
+  if (year === null || projection.canCreatePlaylist || projection.canShareCard) return null;
+  return projection;
+}
+
+/** A small host-side dispatcher. The injected gate MUST revalidate the
+ * reviewed publication, account session, consent, lease and scope each time.
+ * This function does not create grants or replace server authorization. */
+export async function respondToActivityRecapRequest(
+  raw: unknown,
+  authorize: (scope: typeof ACTIVITY_RECAP_SCOPE) => boolean | Promise<boolean>,
+  readSelf: () => unknown | Promise<unknown>,
+  now: () => number = Date.now,
+): Promise<ActivityRecapReply | null> {
+  const request = parseActivityRecapRequest(raw);
+  if (!request) return null;
+  const denial = (): ActivityRecapReply => ({
+    kind: 'response', id: request.id, ok: false, error: 'recap_capability_unavailable',
+  });
+  const failure = (): ActivityRecapReply => ({
+    kind: 'response', id: request.id, ok: false, error: 'recap_read_unavailable',
+  });
+  try {
+    if (await authorize(ACTIVITY_RECAP_SCOPE) !== true) return denial();
+    const start = now(), year = currentRecapYear(start);
+    if (year === null) return {kind:'response', id:request.id, ok:true, result:{status:'unavailable'}};
+    const result = await readSelf();
+    if (await authorize(ACTIVITY_RECAP_SCOPE) !== true) return denial();
+    const end = now();
+    if (end < start || currentRecapYear(end) !== year) return failure();
+    const projection = parseActivityRecapResult(result, end);
+    return projection ? {kind:'response', id:request.id, ok:true, result:projection} : failure();
+  } catch { return failure(); }
 }
 
 export interface ActivityWorkerTransport {
@@ -306,6 +399,13 @@ export class ActivityWorkerApp {
   #closed = false;
   #handling = false;
   #requestSequence = 0;
+  #recapSequence = 0;
+  #recapPending: {
+    id: string; expectedYear: number;
+    resolve: (value: RecapReadResult) => void;
+    reject: (error: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  } | null = null;
   #pending = new Map<string, {
     request: ActivityAchievementRead;
     resolve: (value: ActivityAchievementResult) => void;
@@ -313,6 +413,7 @@ export class ActivityWorkerApp {
     timeout: ReturnType<typeof setTimeout>;
   }>();
   readonly achievements: ActivityWorkerAchievementReader;
+  readonly recap: ActivityWorkerRecapReader;
 
   constructor(port: ActivityWorkerTransport, options: ActivityWorkerOptions) {
     if (port.onmessage !== null) throw new Error('activity_transport_in_use');
@@ -327,6 +428,10 @@ export class ActivityWorkerApp {
         this.#read({ kind: 'achievement', operation: 'getDefinition', achievementId }) as Promise<VersionedAchievementDefinition>,
       getState: (achievementId: string) =>
         this.#read({ kind: 'achievement', operation: 'getState', achievementId }) as Promise<AchievementState>,
+    });
+    this.recap = Object.freeze({
+      getCurrentSeason: (...args: []) => args.length === 0
+        ? this.#readRecap() : Promise.reject(new Error('invalid_recap_request')),
     });
     port.onmessage = this.#receive;
     Object.freeze(this);
@@ -351,8 +456,57 @@ export class ActivityWorkerApp {
       pending.reject(new Error('activity_session_closed'));
     }
     this.#pending.clear();
+    if (this.#recapPending) {
+      clearTimeout(this.#recapPending.timeout);
+      this.#recapPending.reject(new Error('activity_session_closed'));
+      this.#recapPending = null;
+    }
     if (this.#port.onmessage === this.#receive) this.#port.onmessage = null;
   }
+  #readRecap(): Promise<RecapReadResult> {
+    if (!this.#context || this.#closed) return Promise.reject(new Error('activity_not_initialized'));
+    const year = currentRecapYear(Date.now());
+    if (year === null) return Promise.resolve(Object.freeze({ status: 'unavailable' }));
+    if (this.#recapPending || this.#recapSequence >= ACTIVITY_RECAP_REQUEST_LIMIT)
+      return Promise.reject(new Error('recap_request_limit'));
+    const id = 'r-' + (++this.#recapSequence);
+    const message = parseActivityRecapRequest({kind:'request', id, request:{kind:'recap', operation:'getCurrentSeason'}});
+    if (!message) return Promise.reject(new Error('invalid_recap_request'));
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.#recapPending = null;
+        reject(new Error('recap_read_unavailable'));
+      }, ACTIVITY_RECAP_TIMEOUT_MS);
+      this.#recapPending = {id, expectedYear:year, resolve, reject, timeout};
+      try { this.#port.postMessage(message); }
+      catch {
+        clearTimeout(timeout);
+        this.#recapPending = null;
+        reject(new Error('recap_read_unavailable'));
+      }
+    });
+  }
+
+  #replyRecap(message: ActivityRecapReply): void {
+    const pending = this.#recapPending;
+    if (!pending || pending.id !== message.id) return this.#fail(new Error('invalid_recap_reply'));
+    clearTimeout(pending.timeout);
+    this.#recapPending = null;
+    if (!message.ok) {
+      pending.reject(new Error(message.error));
+      return;
+    }
+    const now = Date.now();
+    const result = parseActivityRecapResult(message.result, now);
+    if (!result || (result.status === 'ready' &&
+        (result.year !== pending.expectedYear || currentRecapYear(now) !== pending.expectedYear))) {
+      pending.reject(new Error('invalid_recap_reply'));
+      this.#fail(new Error('invalid_recap_reply'));
+      return;
+    }
+    pending.resolve(result);
+  }
+
   #read(request: ActivityAchievementRead): Promise<ActivityAchievementResult> {
     if (!this.#context || this.#closed) return Promise.reject(new Error('activity_not_initialized'));
     if (this.#pending.size >= ACTIVITY_ACHIEVEMENT_PENDING_LIMIT ||
@@ -407,6 +561,12 @@ export class ActivityWorkerApp {
   }
   #receive = (event: { data: unknown }): void => {
     if (this.#closed) return;
+    const recapReply = parseActivityRecapReply(event.data);
+    if (recapReply) {
+      if (!this.#context) return this.#fail(new Error('activity_not_initialized'));
+      this.#replyRecap(recapReply);
+      return;
+    }
     const reply = parseActivityAchievementReply(event.data);
     if (reply) {
       if (!this.#context) return this.#fail(new Error('activity_not_initialized'));

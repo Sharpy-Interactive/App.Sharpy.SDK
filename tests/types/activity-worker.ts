@@ -39,3 +39,11 @@ void app.achievements.getState('first');
 void app.achievements.getState('first', {kind:'authorized',reference:'other'});
 // @ts-expect-error no achievement write capability exposed
 void app.achievements.unlock('first');
+
+void app.recap.getCurrentSeason();
+// @ts-expect-error current season belongs to host, no account or year selector
+void app.recap.getCurrentSeason(2027);
+// @ts-expect-error playlist operations are unavailable in read-only worker
+void app.recap.createTopTracksPlaylist();
+// @ts-expect-error sharing is not granted through the read-only wire
+void app.recap.prepareShareCard();

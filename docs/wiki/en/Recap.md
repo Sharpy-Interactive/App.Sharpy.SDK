@@ -79,3 +79,23 @@ future worker bridge must implement its own exact bounded protocol and
 revocation/freshness checks using these typed projections and scopes.
 The existing activity worker and achievement interfaces remain unchanged.
 Do not add a scope to a deployed package until platform support is reviewed.
+
+## Hosted activity worker (read-only candidate)
+
+`app.recap.getCurrentSeason()` sends exactly the self-only Recap read request
+inside the reviewed hosted worker protocol. It takes no account, owner, year,
+track or URL. It accepts only a bounded immutable aggregate for the current
+November UTC season (otherwise a bare unavailable result). A pending read is
+cancelled when the app closes; malformed, stale or mismatched replies close
+the worker. There is one in-flight read and at most twelve per worker lifetime.
+Playlist and share methods are intentionally absent from this worker surface;
+both affordances must be false unless a separate reviewed transport exists.
+
+The trusted host uses `parseActivityRecapRequest` and
+`respondToActivityRecapRequest` only with an independently verified lease,
+reviewed exact artifact, active account and consent, and the specific
+`music:recap:own:read` scope. The SDK dispatcher rechecks its injected
+authorization before and after the aggregate read; it is not itself a
+permission system. A declared scope, successful build, or private repository
+does not grant the capability. Host integration and production activation are
+not included in this SDK candidate.
