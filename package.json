@@ -1,6 +1,6 @@
 {
   "name": "@sharpichka/sdk",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -19,6 +19,10 @@
     "./panels": {
       "types": "./dist/panels.d.ts",
       "import": "./dist/panels.js"
+    },
+    "./panel-package": {
+      "types": "./dist/panel-package.d.ts",
+      "import": "./dist/panel-package.js"
     },
     "./bot": {
       "node": {
@@ -83,6 +87,10 @@
     "./premium": {
       "types": "./dist/premium.d.ts",
       "import": "./dist/premium.js"
+    },
+    "./lyrics": {
+      "types": "./dist/lyrics.d.ts",
+      "import": "./dist/lyrics.js"
     }
   },
   "files": [

@@ -113,3 +113,22 @@ All lists have at most 50 entries (metrics at most six). Owner scopes are sensit
 A grant-aware host may additionally send `context.grantedScopes`, a duplicate-free subset of the declared scopes. `app.hasGrantedScope(scope)` lets a standalone panel conditionally load optional owner data without requesting it from a public visitor. Missing optional scope is not an entitlement. The host independently verifies each read; the snapshot is not a permanent authorization. An older host that does not supply a grant snapshot returns false from `hasGrantedScope`.
 
 Portable scopes define a read interface, not a complete rich card editor or settings mutation API. Preserve the existing editor until a fully reviewed replacement exists. Existing public panel hosts may decline these scopes until the matching broker and review rules are installed.
+
+
+## Portable panel package metadata (0.11.0 candidate)
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'en');
+```
+
+The parser checks bounded JSON, v1 fields, locale texts, scope partition,
+panel heights, declared source size, file entries and digest syntax.
+These are untrusted declarations, not installed permissions or verified proof.
+The host verifies actual bytes/digests, reserved IDs, reviewed scope rationales,
+network policy and author ownership. No source is executed and no credentials
+are handled by the parser. Official package names are structurally valid;
+authorization and brand/name reservations belong to the host. This subpath is
+part of the source candidate and must not be assumed available in npm before publication.

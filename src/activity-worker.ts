@@ -1,4 +1,5 @@
-import { copyJson, exact, isSlug, record } from './core.js';
+import { copyJson, exact, isSlug, record, utcTime } from './core.js';
+import { defineActivityAchievement, type AchievementDefinition, type AchievementDefinitionPage, type AchievementState, type VersionedAchievementDefinition } from './achievements.js';
 import { parseRuntimeNetwork, parseRuntimeView, type RuntimeNode } from './panel-wire.js';
 
 /** Marker in the reviewed package inventory, not the legacy activity manifest.
@@ -25,9 +26,33 @@ export interface ActivityWorkerContext {
 export type ActivityHostMessage =
   | { kind: 'init'; context: ActivityWorkerContext }
   | { kind: 'event'; id: string; action: 'press' };
+/** Existing renderer message type remains compatible with render-only hosts. */
 export type ActivityWorkerMessage = { kind: 'render'; view: ActivityNode };
+export type ActivityWorkerOutgoingMessage = ActivityWorkerMessage | ActivityAchievementRequest;
+
+/** A page size of three bounds the worst-case four-locale definition payload
+ * within the transport's 64 KiB message limit. No owner, activity, token,
+ * URL, scope or write capability may be supplied by the worker. */
+export const ACTIVITY_ACHIEVEMENT_PAGE_LIMIT = 3;
+export const ACTIVITY_ACHIEVEMENT_PENDING_LIMIT = 4;
+export const ACTIVITY_ACHIEVEMENT_REQUEST_LIMIT = 200;
+export const ACTIVITY_ACHIEVEMENT_TIMEOUT_MS = 8_000;
+export type ActivityAchievementRead =
+  | { kind: 'achievement'; operation: 'listDefinitions'; limit: number; cursor: string | null }
+  | { kind: 'achievement'; operation: 'getDefinition' | 'getState'; achievementId: string };
+export type ActivityAchievementRequest = { kind: 'request'; id: string; request: ActivityAchievementRead };
+export type ActivityAchievementResult = AchievementDefinitionPage | VersionedAchievementDefinition | AchievementState;
+export type ActivityAchievementReply =
+  | { kind: 'response'; id: string; ok: true; result: unknown }
+  | { kind: 'response'; id: string; ok: false; error: 'achievement_capability_unavailable' | 'achievement_read_unavailable' };
+export interface ActivityWorkerAchievementReader {
+  listDefinitions(limit?: number, cursor?: string | null): Promise<AchievementDefinitionPage>;
+  getDefinition(achievementId: string): Promise<VersionedAchievementDefinition>;
+  getState(achievementId: string): Promise<AchievementState>;
+}
+
 export interface ActivityWorkerTransport {
-  postMessage(data: ActivityWorkerMessage): void;
+  postMessage(data: ActivityWorkerOutgoingMessage): void;
   onmessage: ((event: { data: unknown }) => void) | null;
 }
 export interface ActivityWorkerOptions {
@@ -57,6 +82,82 @@ export function parseActivityHostMessage(value: unknown): ActivityHostMessage | 
   }
   return null;
 }
+export function parseActivityAchievementReply(value: unknown): ActivityAchievementReply | null {
+  const message = copyMessage(value);
+  if (message?.['kind'] === 'response' && isButtonId(message['id'])) {
+    if (message['ok'] === true && exact(message, ['kind', 'id', 'ok', 'result'])) {
+      return { kind: 'response', id: message['id'], ok: true, result: message['result'] };
+    }
+    const error = message['error'];
+    if (message['ok'] === false && exact(message, ['kind', 'id', 'ok', 'error']) &&
+      (error === 'achievement_capability_unavailable' || error === 'achievement_read_unavailable')) {
+      return { kind: 'response', id: message['id'], ok: false, error };
+    }
+  }
+  return null;
+}
+
+/** Exact capability request parser for both the trusted host and worker SDK.
+ * General HTTP, scope introspection, writes and subject selectors are denied. */
+export function parseActivityAchievementRequest(value: unknown): ActivityAchievementRequest | null {
+  const message = copyMessage(value);
+  if (!message || !exact(message, ['kind', 'id', 'request']) || message['kind'] !== 'request' ||
+      !isButtonId(message['id'])) return null;
+  const request = record(message['request']);
+  if (request?.['kind'] !== 'achievement') return null;
+  const operation = request['operation'];
+  if (operation === 'listDefinitions' && exact(request, ['kind', 'operation', 'limit', 'cursor'])) {
+    const limit = request['limit'], cursor = request['cursor'];
+    if (typeof limit === 'number' && Number.isSafeInteger(limit) &&
+        limit >= 1 && limit <= ACTIVITY_ACHIEVEMENT_PAGE_LIMIT && (cursor === null || isSlug(cursor))) {
+      return { kind: 'request', id: message['id'], request: { kind: 'achievement', operation, limit, cursor } };
+    }
+  }
+  if ((operation === 'getDefinition' || operation === 'getState') &&
+      exact(request, ['kind', 'operation', 'achievementId']) && isSlug(request['achievementId'])) {
+    return { kind: 'request', id: message['id'], request: {
+      kind: 'achievement', operation, achievementId: request['achievementId'],
+    } };
+  }
+  return null;
+}
+
+function readDefinition(value: unknown, expectedId?: string): VersionedAchievementDefinition {
+  const entry = record(value);
+  if (!entry || !exact(entry, ['definition', 'revision']) || typeof entry['revision'] !== 'number' ||
+      !Number.isSafeInteger(entry['revision']) || entry['revision'] < 1) throw Error('invalid_achievement_response');
+  const definition = defineActivityAchievement(entry['definition'] as AchievementDefinition);
+  if (expectedId !== undefined && definition.id !== expectedId) throw Error('invalid_achievement_response');
+  return Object.freeze({ definition, revision: entry['revision'] });
+}
+
+/** Only exact public reviewed definitions or authoritative self state may
+ * cross the worker boundary. Validate again against the originating request. */
+export function parseActivityAchievementResult(request: ActivityAchievementRead, value: unknown): ActivityAchievementResult | null {
+  try {
+    const item = copyMessage(value);
+    if (!item) return null;
+    if (request.operation === 'getDefinition') return readDefinition(item, request.achievementId);
+    if (request.operation === 'getState') {
+      if (!exact(item, ['progress', 'unlocked', 'unlockedAt']) || typeof item['progress'] !== 'number' ||
+          !Number.isFinite(item['progress']) || item['progress'] < 0 ||
+          item['progress'] > Number.MAX_SAFE_INTEGER || typeof item['unlocked'] !== 'boolean' ||
+          (item['unlocked'] ? !utcTime(item['unlockedAt']) : item['unlockedAt'] !== null)) return null;
+      return Object.freeze({ progress: item['progress'], unlocked: item['unlocked'], unlockedAt: item['unlockedAt'] as string | null });
+    }
+    if (request.operation !== 'listDefinitions' || !exact(item, ['items', 'nextCursor']) ||
+        !Array.isArray(item['items']) || item['items'].length > request.limit ||
+        (item['nextCursor'] !== null && !isSlug(item['nextCursor']))) return null;
+    const items = item['items'].map(entry => readDefinition(entry));
+    const ids = items.map(entry => entry.definition.id);
+    // Cursor is a slug owned by this reviewed catalog; require a forward page.
+    if (new Set(ids).size !== ids.length ||
+        (item['nextCursor'] !== null && (!ids.length || item['nextCursor'] !== ids.at(-1))) ||
+        ids.some((id, index) => id <= (index ? ids[index - 1]! : request.cursor ?? ''))) return null;
+    return Object.freeze({ items: Object.freeze(items), nextCursor: item['nextCursor'] as string | null });
+  } catch { return null; }
+}
+
 function isActivityNode(node: RuntimeNode): node is ActivityNode {
   if (node.type === 'media') return false;
   return node.type === 'stack' || node.type === 'row' ? node.children.every(isActivityNode) : true;
@@ -194,7 +295,8 @@ export class ActivityViewBuilder {
 }
 
 /** Install only within a host-admitted worker transport. No credentials,
- * DOM access, network transport or entitlement methods are provided here. */
+ * DOM access, raw network transport or entitlement writes are provided here.
+ * Achievement reads are only a narrow request to the trusted lease-bound host. */
 export class ActivityWorkerApp {
   #port: ActivityWorkerTransport;
   #options: ActivityWorkerOptions;
@@ -203,6 +305,14 @@ export class ActivityWorkerApp {
   #buttons = new Set<string>();
   #closed = false;
   #handling = false;
+  #requestSequence = 0;
+  #pending = new Map<string, {
+    request: ActivityAchievementRead;
+    resolve: (value: ActivityAchievementResult) => void;
+    reject: (error: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  }>();
+  readonly achievements: ActivityWorkerAchievementReader;
 
   constructor(port: ActivityWorkerTransport, options: ActivityWorkerOptions) {
     if (port.onmessage !== null) throw new Error('activity_transport_in_use');
@@ -210,6 +320,14 @@ export class ActivityWorkerApp {
     this.#port = port;
     this.#options = { ...options };
     this.#imagePolicy=imagePolicyOrThrow(options.imagePolicy);
+    this.achievements = Object.freeze({
+      listDefinitions: (limit = ACTIVITY_ACHIEVEMENT_PAGE_LIMIT, cursor: string | null = null) =>
+        this.#read({ kind: 'achievement', operation: 'listDefinitions', limit, cursor }) as Promise<AchievementDefinitionPage>,
+      getDefinition: (achievementId: string) =>
+        this.#read({ kind: 'achievement', operation: 'getDefinition', achievementId }) as Promise<VersionedAchievementDefinition>,
+      getState: (achievementId: string) =>
+        this.#read({ kind: 'achievement', operation: 'getState', achievementId }) as Promise<AchievementState>,
+    });
     port.onmessage = this.#receive;
     Object.freeze(this);
   }
@@ -228,9 +346,53 @@ export class ActivityWorkerApp {
     this.#closed = true;
     this.#context = null;
     this.#buttons.clear();
+    for (const pending of this.#pending.values()) {
+      clearTimeout(pending.timeout);
+      pending.reject(new Error('activity_session_closed'));
+    }
+    this.#pending.clear();
     if (this.#port.onmessage === this.#receive) this.#port.onmessage = null;
   }
+  #read(request: ActivityAchievementRead): Promise<ActivityAchievementResult> {
+    if (!this.#context || this.#closed) return Promise.reject(new Error('activity_not_initialized'));
+    if (this.#pending.size >= ACTIVITY_ACHIEVEMENT_PENDING_LIMIT ||
+        this.#requestSequence >= ACTIVITY_ACHIEVEMENT_REQUEST_LIMIT) return Promise.reject(new Error('achievement_request_limit'));
+    const id = 'a-' + (++this.#requestSequence);
+    const message = parseActivityAchievementRequest({ kind: 'request', id, request });
+    if (!message) return Promise.reject(new Error('invalid_achievement_request'));
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.#pending.delete(id);
+        reject(new Error('achievement_read_unavailable'));
+      }, ACTIVITY_ACHIEVEMENT_TIMEOUT_MS);
+      this.#pending.set(id, { request: message.request, resolve, reject, timeout });
+      try { this.#port.postMessage(message); }
+      catch {
+        clearTimeout(timeout);
+        this.#pending.delete(id);
+        reject(new Error('achievement_read_unavailable'));
+      }
+    });
+  }
+  #reply(message: ActivityAchievementReply): void {
+    const pending = this.#pending.get(message.id);
+    if (!pending) return this.#fail(new Error('invalid_achievement_reply'));
+    this.#pending.delete(message.id);
+    clearTimeout(pending.timeout);
+    if (!message.ok) {
+      pending.reject(new Error(message.error));
+      return;
+    }
+    const value = parseActivityAchievementResult(pending.request, message.result);
+    if (!value) {
+      pending.reject(new Error('invalid_achievement_reply'));
+      this.#fail(new Error('invalid_achievement_reply'));
+      return;
+    }
+    pending.resolve(value);
+  }
   #fail(error: Error): void {
+    if (this.#closed) return;
     this.close();
     this.#options.onError?.(error);
   }
@@ -245,6 +407,12 @@ export class ActivityWorkerApp {
   }
   #receive = (event: { data: unknown }): void => {
     if (this.#closed) return;
+    const reply = parseActivityAchievementReply(event.data);
+    if (reply) {
+      if (!this.#context) return this.#fail(new Error('activity_not_initialized'));
+      this.#reply(reply);
+      return;
+    }
     const message = parseActivityHostMessage(event.data);
     if (!message) return this.#fail(new Error('invalid_activity_host_message'));
     if (message.kind === 'init') {

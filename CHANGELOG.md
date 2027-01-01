@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.0 (release candidate; not published)
+
+- Add provider-neutral lyrics lookup/matching, manual-search/edit contracts and opt-in documented LRCLIB and Boidu cache-only adapters as `@sharpichka/sdk/lyrics`. Authorization and licensed provider configuration remain host responsibilities; no provider activated by import.
+
+- Add portable panel package metadata parsing as `@sharpichka/sdk/panel-package`; validate bounded declarative package shape without private admission, digest verification, ownership or authorization.
+
+- Add bounded reviewed achievement-definition and current-viewer state reads to the hosted activity worker SDK. No worker credentials, arbitrary targets, network or achievement writes. Requires corresponding reviewed host support.
+
 ## 0.10.0
 
 - Add a read-only, host-bound Premium boolean capability with explicit `premium:own:read` authorization. No subscription calculations, account lookup, billing data, platform grants or routes.

@@ -27,8 +27,10 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
+**Кандидат 0.11.0:** установка из реестра доступна только после публикации. До неё используйте проверенный Git-коммит или локальный пакет; в npm остаётся 0.10.0.
+
 ```sh
-npm install --save-exact @sharpichka/sdk@0.10.0
+npm install --save-exact @sharpichka/sdk@0.11.0
 ```
 
 Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
@@ -65,7 +67,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Остальные безопасные для браузера модули: permissions, queue, player, state, achievements, activity-worker, activity-overlay и activity-operations. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements, activity-worker, activity-overlay, activity-operations и panel-package (именованные экспорты). Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';

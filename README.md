@@ -5,11 +5,12 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | Entry point | Surface | Current contract |
 | --- | --- | --- |
 | `@sharpichka/sdk/types` | Named types | Shared JSON and localization types, no runtime service |
-| `@sharpichka/sdk/activity-worker` | `activityWorker` | Activity Worker lifecycle and bounded view model |
+| `@sharpichka/sdk/activity-worker` | `activityWorker` | Activity Worker lifecycle, bounded view model and reviewed achievement reads |
 | `@sharpichka/sdk/activity-overlay` | `activityOverlay` | Pure semantic anchor, effect and advisory gesture vocabulary |
 | `@sharpichka/sdk/activity-operations` | `activityOperations` | Typed host-bound activity operation allowlists |
 | `@sharpichka/sdk/activities` | `activities`, Activity builder | Strict v2 scoped Git manifest validation and UTC eligibility |
 | `@sharpichka/sdk/console` | `consoleSdk`, ConsoleScript | Existing low-code domain context and seven hook contracts |
+| `@sharpichka/sdk/panel-package` | named exports | Portable panel manifest/artifact metadata parser (no authorization) |
 | `@sharpichka/sdk/panels` | `panels`, PanelApp, view builder | Reviewed Worker context, typed rendering, broker requests and scope results |
 | `@sharpichka/sdk/permissions` | `permissions` | Generic permission policies and scoped role facts |
 | `@sharpichka/sdk/queue` | `queue` | Typed queue backend and local queue adapters |
@@ -19,6 +20,7 @@ One repository with independent, object-oriented TypeScript SDKs. Independent ES
 | `@sharpichka/sdk/messages` | `messages` | Scoped host-bound conversation metadata and private message operations |
 | `@sharpichka/sdk/blog` | `blog` | Public post metadata and separate own draft bindings |
 | `@sharpichka/sdk/notifications` | `notifications` | Own inbox metadata, count and explicit mark-read bindings |
+| `@sharpichka/sdk/lyrics` | Named exports | Provider-neutral lyrics resolver, authorized LRCLIB and Boidu cache-only adapters |
 | `@sharpichka/sdk/premium` | `premium` | Explicitly bound current-account Premium status (boolean only) |
 | `@sharpichka/sdk/bot` | `botSdk` | Node-only external marketplace connector: assignments, events, presence |
 | `@sharpichka/sdk/tricks` | `tricksSdk` | Node-only Universal Game SDK v1 diagnostic journal |
@@ -45,8 +47,10 @@ Start a project via [Template.Sharpy.Bot](https://github.com/Sharpy-Interactive/
 
 ## Install
 
+The 0.11.0 source is a release candidate. Until the registry release is explicitly published, use the reviewed Git commit or a local candidate package; the existing registry release remains 0.10.0. After publication:
+
 ```sh
-npm install --save-exact @sharpichka/sdk@0.10.0
+npm install --save-exact @sharpichka/sdk@0.11.0
 ```
 
 Registry releases include compiled ES modules and declarations. Use the exact version and commit the lockfile. For source-based development, choose a reviewed immutable Git commit:
@@ -258,6 +262,35 @@ Define immutable catalogs with localized metadata and counter/threshold progress
 
 Declare IDs, localized title/description and progress kind/target in the existing reviewed JSON manifest. Implement conditions in TS/JS using `achievements.createRuleCatalog<YourEvidence, YourId>(definitions, rules)`. Every declared ID needs exactly one function; additional IDs are rejected. `catalog.evaluate(evidence)` and `evaluateOne(id,evidence)` return local bounded progress and independent unlock proposals only (explicit `{progress,unlocked}` can unlock before the target, but false never commands a reset/revoke). The API never executes imported repository callbacks, and workers cannot award themselves anything. See the [declarative metadata](examples/activity-achievements.json) and [implementation](examples/activity-achievements.ts).
 
+A reviewed hosted activity can read its own published achievement definitions and the
+current signed-in viewer's progress through `app.achievements` inside the normal
+`activityWorker.createApp(...)` lifecycle. This read-only port does not expose a
+subject selector, token, activity ID override, direct network, write, unlock or
+grant operation:
+
+```ts
+async onInit(_context, app) {
+  try {
+    const page = await app.achievements.listDefinitions(3, null);
+    const first = page.items[0];
+    if (first) {
+      const state = await app.achievements.getState(first.definition.id);
+      // Render state.progress / state.unlocked from the host, never infer an award.
+    }
+  } catch {
+    // Requested capability is not approved/available; do not invent progress.
+  }
+}
+```
+
+`getDefinition(id)` returns a reviewed definition and revision; list pages include
+`nextCursor`. Pages hold at most three definitions (bounded localized payloads).
+Reads require separate reviewed scopes `achievements:definitions:read:activity`
+and `achievements:progress:read:self`, a supported host, and a live lease.
+Guest launch never grants self progress. Host denial or revocation fails closed;
+an older or preview host may not implement the capability at all.
+
+
 ## Trusted services and companion menus
 
 Use `@sharpichka/sdk/services` to define a trusted module once and mount it once per placement. The host supplies only the ports needed for that placement. Keep owner and widget ports separate.
@@ -298,3 +331,26 @@ request and bind to the current account/session. Missing capability, account
 switch, revocation or provider failure is an error, not `false`. This is a
 contract for trusted hosts; no live platform endpoint, panel/worker/Console
 grant or default consent is enabled merely by importing the SDK.
+
+## Portable panel package metadata
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'ru-RU');
+```
+
+This pure JSON parser validates bounded v1 manifest/artifact shape, declared scope
+partition, locale keys, heights, file entries and digest syntax. It does **not**
+check actual file bytes or signatures, grant scopes, authorize authorship, approve
+network requests, or reserve platform names. Both the upload UI and server must
+independently verify file digests, exact reviewed scopes, private naming policy,
+network declarations and ownership before approval. An official
+`sharpy-*` package can be parsed; a third-party uploader must enforce reserved IDs
+according to host policy. The 0.11.0 candidate must be published before installing
+this module from npm.
+
+## Lyrics providers
+
+The provider-neutral lyrics module, LRCLIB/Boidu keyless adapters and manual-search/edit contracts are documented in [English](docs/wiki/en/Lyrics.md) and [Russian](docs/wiki/ru/Lyrics.md). Provider rights checks and private licensed credentials belong to the host.

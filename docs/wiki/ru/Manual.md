@@ -27,8 +27,10 @@ SDK не имеет runtime-зависимостей, не выдаёт авто
 
 Требуется Node.js ≥22; для разработки SDK используется TypeScript 5.9.3. Публичный [npm-пакет](https://www.npmjs.com/package/@sharpichka/sdk) под лицензией MIT содержит готовые ESM-модули и декларации типов. Установите проверенную точную версию:
 
+**Кандидат 0.11.0:** установка из реестра доступна только после публикации. До неё используйте проверенный Git-коммит или локальный пакет; в npm остаётся 0.10.0.
+
 ```sh
-npm install --save-exact @sharpichka/sdk@0.10.0
+npm install --save-exact @sharpichka/sdk@0.11.0
 ```
 
 Коммитьте lockfile, а на чистом checkout выполняйте `npm ci`. Архив из реестра не содержит зависимостей времени исполнения и не требует install-скрипта. Для работы с исходниками также доступна проверенная Git-зависимость с точным коммитом; при установке SDK соберётся через prepare-скрипт. Ссылка на изменяемую ветку не обеспечивает воспроизводимость.
@@ -65,7 +67,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Остальные безопасные для браузера модули: permissions, queue, player, state, achievements и activity-worker. Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
+Остальные безопасные для браузера модули: permissions, queue, player, state, achievements, activity-worker, activity-overlay, activity-operations и panel-package (именованные экспорты). Общие типы импортируйте из `@sharpichka/sdk/types`. Bot и Tricks доступны только в Node:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';
@@ -170,7 +172,8 @@ worker.createApp(port, {
 ```
 
 - Хост → Worker: `{kind:'init',context:{activityId,view}}` (один раз) и `{kind:'event',id,action:'press'}`.
-- Worker → хост: только `{kind:'render',view}`. Узлы: обычный текст, заголовок, колонка, строка, кнопка с необязательным disabled. Общие ограниченные правила представления панелей, без медиа, запросов и scope. Просроченные/отключённые или параллельные нажатия игнорируются; некорректная или повторная инициализация закрывает приложение. Вложение: `addNode(worker.view('row'))`.
+- Worker → хост: `{kind:'render',view}` для отображения. Узлы: обычный текст, заголовок, колонка, строка, кнопка с необязательным disabled. Общие ограниченные правила представления панелей, без медиа и прямых сетевых запросов; растровые изображения требуют проверенного согласия. Просроченные/отключённые или параллельные нажатия игнорируются; некорректная или повторная инициализация закрывает приложение. Вложение: `addNode(worker.view('row'))`.
+- Кандидат 0.11.0: отдельный ограниченный протокол чтения достижений использует тот же изолированный транспорт. Вызывайте `app.achievements.getDefinition(id)`, `listDefinitions(limit=3,cursor=null)` или `getState(id)`; хост перепроверяет соответствующий выданный скоуп и lease. Обрабатывайте отказ, не выдумывая состояние. Произвольные аккаунты, сеть, запись и токены не доступны. Парсер отображения по-прежнему принимает только render.
 - `getContext()` даёт неизменяемую пару activityId/view, без личности пользователя. `close()` отсоединяет локальный транспорт; хост завершает Worker. Белые списки сети в метаданных не активируют сеть в этой версии.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` — валидаторы. Хост самостоятельно обеспечивает изоляцию, лимиты, модерацию, неизменяемый digest, lease и авторизацию. `isActivityAvailable(manifest, account, now?)` проверяет только общие условия по UTC. Зарезервированные имена и политика видимости относятся к приватному каталогу хоста.
 
@@ -491,7 +494,7 @@ SDK не является границей безопасности. Его пр
 
 ## 8. Справочник публичного API
 
-Независимые подпути экспортируют default-сервис и необходимые именованные типы и примитивы. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
+Независимые подпути экспортируют default-сервис там, где он предусмотрен; у `panel-package` только именованные экспорты. Корневого агрегата нет. Bot и Tricks доступны только в Node. Общие типы импортируются из `@sharpichka/sdk/types`; Worker активностей — из `@sharpichka/sdk/activity-worker`. Виртуальные модули Console отличаются от npm-подпутей. Все пути ниже имеют префикс `@sharpichka/sdk/`.
 
 ### Activities
 
@@ -512,6 +515,35 @@ SDK не является границей безопасности. Его пр
 | | toJSON() | копия ActivityManifest |
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale` и `LocalizedText` — типы исходников. Ограничения манифеста и канонической доступности: [Activities](Activities.md).
+
+### Worker активности (`activity-worker`, кандидат 0.11.0)
+
+| Объект/метод | Результат |
+| --- | --- |
+| `activityWorker.createApp(transport, options)` | ActivityWorkerApp |
+| `activityWorker.view(layout?, imagePolicy?)` | ActivityViewBuilder |
+| `app.getContext()` | readonly-пара activityId/view или null |
+| `app.render(viewOrBuilder)`, `app.close()` | app, void |
+| `app.achievements.listDefinitions(limit = 3, cursor = null)` | Promise<AchievementDefinitionPage> (массив definition/revision, nextCursor) |
+| `app.achievements.getDefinition(achievementId)` | Promise<VersionedAchievementDefinition> |
+| `app.achievements.getState(achievementId)` | Promise<AchievementState> (progress, unlocked, unlockedAt) |
+| `parseActivityAchievementRequest(value)`, `parseActivityAchievementReply(value)` | точный запрос/ответ или null |
+| `parseActivityAchievementResult(request, value)` | ограниченный проверенный результат или null |
+
+Разрешено чтение только текущей проверенной активности и состояния текущего вошедшего
+зрителя. Для определений нужен `achievements:definitions:read:activity`, для своего
+прогресса — `achievements:progress:read:self` и запуск с аккаунтом. Это заявленные
+скоупы, а не предоставленные права. Вызывайте после инициализации, обрабатывайте отказ
+и не подменяйте сохранённый прогресс локальной игрой. Поддерживающий хост отдельно
+связывает точный артефакт, актуальное разрешение и lease; предпросмотр администратора
+и старые хосты могут отказать. Максимум три определения на страницу, четыре
+незавершённых запроса, 200 запросов на экземпляр приложения; хост может установить
+более строгие лимиты. Нет прямой сети, выбора чужого аккаунта, записи/выдачи достижений
+или учётных данных. `parseActivityWorkerMessage` и `ActivityWorkerViewSession`
+по-прежнему проверяют только отображение; хост отдельно обрабатывает запрос чтения.
+См. [Activities](Activities.md) и [Achievements](Achievements.md).
+
+
 
 ### Инструменты Console
 
@@ -546,6 +578,26 @@ SDK не является границей безопасности. Его пр
 | | close() | void |
 
 `PanelOptions` объединяет заявленные разрешения, сеть, callbacks init/error/press. Объект приложения передаётся обоим callbacks init и press. `PanelTransport` — явная пара `postMessage/onmessage` Worker. Полный каталог скоупов: [Panels](Panels.md).
+
+### Метаданные переносимой панели (`panel-package`, кандидат 0.11.0)
+
+| Именованный экспорт | Результат |
+| --- | --- |
+| `parsePanelPackageMetadata(manifestText, artifactText)` | PortablePanelMetadata или ошибка проверки |
+| `panelLocale(localized, requested)` | строка (запрошенная локаль, базовая локаль, EN, RU, первая запись) |
+| `MAX_PANEL_METADATA_BYTES` | 65 536 байт на JSON-ресурс |
+| `PANEL_PACKAGE_FILES` | readonly-список трёх точных имён файлов |
+
+У подпути только именованные экспорты. Парсер проверяет структуру, разделение
+заявленных прав, локализации, размеры, описания файлов и синтаксис хеша, но не
+фактические байты и не подпись. Возвращаемые `permissions`, необязательные
+`requiredPermissions` и `optionalPermissions`, `network` и `sensitiveRationales`
+являются недоверенными декларациями, а не правами. Хост отдельно сверяет SHA-256,
+допуск исходника, права, владельца, зарезервированные имена и белые списки сети.
+Выполнения кода, чтения файлов, установки пакета и допуска парсер не производит.
+См. [Panels](Panels.md).
+
+
 
 ### Bot (только Node)
 
@@ -955,3 +1007,23 @@ const proposal = rules.evaluateOne('winner', {finished:true,banned:false,positio
 `evaluate(evidence)` возвращает неизменяемые предложения `{id,progress,completed,unlocked}`; `evaluateOne(id,evidence)` вычисляет отдельное определение. true/false соответствует цели/нулю, число должно быть конечным и в допустимых пределах (целым для счётчика). Если условие разблокировки независимо от достижения цели, верните точный объект `{progress:number,unlocked:boolean}` (например, финиш разблокирует достижение при нулевом или частичном прогрессе). false не означает отзыв или сброс: хост независимо применяет свои правила монотонного прогресса и авторизации. Некорректные результаты и исключения условий передаются вызывающему коду, ничего не начисляется. Условия должны быть чистыми и использовать явные данные. SDK не изолирует функции и не проверяет достоверность события. Предложение — не хранимый прогресс, не награда, не идентичность и не подтверждение права.
 
 **Граница хоста:** API платформы не исполняет импортированный TS/JS репозитория. Хост проверяет неизменяемый JSON/артефакт и независимо подтверждает доверенное событие или серверное доказательство перед записью прогресса либо наградой. Результат Worker не создаёт права. Уже проверенные манифесты остаются совместимыми; требования к scope и подтверждениям не меняются.
+
+
+## Метаданные переносимого пакета панели (кандидат 0.11.0)
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'ru-RU');
+```
+
+Чистый парсер проверяет ограниченный JSON, поля v1, локализации, разделение
+запрошенных скоупов, размеры панели, заявленный объём исходника, перечень
+файлов и формат хешей. Метаданные не подтверждают авторство, реальные байты
+файлов, разрешения или допуск сети. Доверенный хост отдельно проверяет
+файлы и хеши, зарезервированные идентификаторы, скоупы с пояснениями,
+сетевую политику и владельца. Парсер не исполняет исходник и не принимает
+учётные данные. Официальные имена синтаксически допустимы; резервирование
+имён и выдача прав остаются политикой хоста. Этот подпуть появится в npm
+только после явной публикации кандидата.

@@ -28,8 +28,10 @@ Open the template on GitHub, choose **Use this template → Create a new reposit
 
 Node.js ≥22; TypeScript 5.9.3 for SDK development. The public, MIT-licensed [npm package](https://www.npmjs.com/package/@sharpichka/sdk) includes precompiled ES modules and type declarations. Install a reviewed exact version:
 
+**0.11.0 candidate:** run the registry installation only after publication. Until then use the reviewed Git commit or local candidate package; npm remains on 0.10.0.
+
 ```sh
-npm install --save-exact @sharpichka/sdk@0.10.0
+npm install --save-exact @sharpichka/sdk@0.11.0
 ```
 
 Commit your lockfile and use `npm ci` on a clean checkout. The registry tarball has no runtime dependencies and needs no install script. For source-based development, the exact, tested Git dependency is also available below; it builds the SDK through its prepare script during installation. A mutable branch reference is not reproducible.
@@ -66,7 +68,7 @@ console.log(consoleSdk.getHookNames());
 console.log(activities.getManifestPath());
 ```
 
-Other browser-safe modules: permissions, queue, player, state, achievements and activity-worker. Import shared types from `@sharpichka/sdk/types`. Bot and Tricks are Node-only:
+Other browser-safe modules: permissions, queue, player, state, achievements, activity-worker, activity-overlay, activity-operations and panel-package (named exports). Import shared types from `@sharpichka/sdk/types`. Bot and Tricks are Node-only:
 
 ```ts
 import botSdk from '@sharpichka/sdk/bot';
@@ -172,8 +174,9 @@ worker.createApp(port, {
 ```
 
 - Host → worker: `{kind:'init',context:{activityId,view}}` (one initialization) and `{kind:'event',id,action:'press'}`.
-- Worker → host: `{kind:'render',view}` only. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules, no image/media or fetch/scope. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
-- `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No capability for account data or grants. Network declarations on metadata are not callable on this path.
+- Worker → host: `{kind:'render',view}` for rendering. Nodes: plain text, heading, stack, row, button with optional disabled flag. Shared bounded view rules, no media or direct fetch/scope. Raster images require reviewed consent. Unknown/stale/disabled and concurrent press events are ignored, malformed/duplicate init closes the app. Nested row/stack: `addNode(worker.view('row'))`.
+- 0.11.0 candidate: the separate narrow achievement read request/reply uses the same isolated transport. Call `app.achievements.getDefinition(id)`, `listDefinitions(limit=3,cursor=null)`, or `getState(id)`; the host checks the approved definitions/self-progress scope and lease on each call. Handle rejection rather than fake state. No arbitrary subjects, network, writes or tokens. The existing render parser remains render-only.
+- `getContext()` returns the immutable activity/view pair only. `close()` detaches the local transport; host terminates the worker. No account identity or write/grant capability. Network declarations on metadata are not callable on this path.
 - `parseActivityWorkerRuntime`, `parseActivityHostMessage`, `parseActivityWorkerMessage` are validation primitives; host must enforce isolation, limits, review, immutable digest, lease and authorization independently. `isActivityAvailable(manifest, account, now?)` is generic UTC eligibility only. Product-specific reserved IDs and visibility belong to the private host catalog, not the public SDK.
 
 #### Scope model (manifest v2)
@@ -494,7 +497,7 @@ Prefer minimal synthetic reproductions and include the SDK version, relevant sur
 
 ## 8. Public API reference
 
-Independent subpaths export their default service, along with named types and primitives where applicable. No root aggregate exists. Bot and Tricks are Node-only. Shared types are available via `@sharpichka/sdk/types`; use `@sharpichka/sdk/activity-worker` for worker lifecycle. Hosted Console virtual imports are distinct from npm entry points. All paths below use the `@sharpichka/sdk/` prefix.
+Independent subpaths export a default service where applicable; `panel-package` provides named exports only. No root aggregate exists. Bot and Tricks are Node-only. Shared types are available via `@sharpichka/sdk/types`; use `@sharpichka/sdk/activity-worker` for worker lifecycle. Hosted Console virtual imports are distinct from npm entry points. All paths below use the `@sharpichka/sdk/` prefix.
 
 ### Activities
 
@@ -515,6 +518,35 @@ Independent subpaths export their default service, along with named types and pr
 | | toJSON() | ActivityManifest copy |
 
 `ActivityManifest`, `ActivityAvailability`, `NativeActivityViewProps`, `Locale`, and `LocalizedText` are source types. Manifest and canonical availability constraints: [Activities](Activities.md).
+
+### Hosted activity Worker (`activity-worker`, 0.11.0 candidate)
+
+| Object/method | Return |
+| --- | --- |
+| `activityWorker.createApp(transport, options)` | ActivityWorkerApp |
+| `activityWorker.view(layout?, imagePolicy?)` | ActivityViewBuilder |
+| `app.getContext()` | readonly activityId/view pair or null |
+| `app.render(viewOrBuilder)`, `app.close()` | app, void |
+| `app.achievements.listDefinitions(limit = 3, cursor = null)` | Promise<AchievementDefinitionPage> (items of definition/revision, nextCursor) |
+| `app.achievements.getDefinition(achievementId)` | Promise<VersionedAchievementDefinition> |
+| `app.achievements.getState(achievementId)` | Promise<AchievementState> (progress, unlocked, unlockedAt) |
+| `parseActivityAchievementRequest(value)`, `parseActivityAchievementReply(value)` | exact request/reply or null |
+| `parseActivityAchievementResult(request, value)` | validated bounded result or null |
+
+Only the reviewed current activity and signed-in viewer can be read. Definitions require
+`achievements:definitions:read:activity`; self progress requires
+`achievements:progress:read:self` and an account launch. These are requested scopes,
+not grants. Call the reader after initialization, catch rejected requests and do not infer
+persisted progress from a local game. A supporting trusted host must independently bind
+the exact artifact, current scope and lease; admin preview or older hosts may deny reads.
+At most three definitions per page, four unresolved requests, 200 requests per app
+instance, and the host may set stricter limits. No direct HTTP/network, arbitrary subject,
+write/award operation or credential is exposed by this reader. The render-only
+`parseActivityWorkerMessage` and `ActivityWorkerViewSession` remain unchanged; a host
+routes the separate reviewed read request first. See [Activities](Activities.md) and
+[Achievements](Achievements.md).
+
+
 
 ### Console tooling
 
@@ -549,6 +581,25 @@ Hosted script `sharpy` and per-run listener namespaces are separate from tooling
 | | close() | void |
 
 `PanelOptions` combines declared permissions, network, init/error/press callbacks. The application object is supplied in both init and press callbacks. `PanelTransport` is the worker's explicit `postMessage/onmessage` pair. Full scope list: [Panels](Panels.md).
+
+### Portable panel metadata (`panel-package`, 0.11.0 candidate)
+
+| Named export | Return |
+| --- | --- |
+| `parsePanelPackageMetadata(manifestText, artifactText)` | PortablePanelMetadata or throws a bounded validation error |
+| `panelLocale(localized, requested)` | selected string (requested locale, base locale, EN, RU, first entry) |
+| `MAX_PANEL_METADATA_BYTES` | 65,536 bytes per JSON resource |
+| `PANEL_PACKAGE_FILES` | readonly exact three input filenames |
+
+This subpath has named exports only. The parser checks shape, declaration partition,
+locale, dimensions, file descriptors and digest syntax, not the actual bytes or a
+signature. It returns untrusted `permissions`, optional `requiredPermissions` and
+`optionalPermissions`, `network` and `sensitiveRationales`. These are declarations,
+not authority. Host validation must verify actual SHA-256 values, source admission,
+permissions, author, brand reservations and network allowlists. No code execution,
+file reading, package installation or admission occurs. See [Panels](Panels.md).
+
+
 
 ### Bot (Node-only)
 
@@ -956,3 +1007,22 @@ The example assumes the JSON declares the `winner` achievement. Each declared ID
 `evaluate(evidence)` returns read-only `{id,progress,completed,unlocked}` proposals; `evaluateOne(id,evidence)` selects a definition. A true/false condition maps to target/zero; numeric progress must be finite, within the declared target and integral for counters. For a rule whose unlock condition is independent from target completion, return the exact object `{progress:number,unlocked:boolean}` (a valid finish may unlock at zero or partial progress). A false proposal never implies revoke/reset: the host applies its own monotonic and authorization rules. Callback errors and invalid progress propagate without awarding anything. Conditions should be pure and use explicit evidence; the SDK does not sandbox arbitrary callbacks or verify evidence. The proposal is not stored progress, an entitlement, identity or an authority receipt.
 
 **Host boundary:** do not run imported repository TS/JS in the platform API process. Review the immutable JSON metadata and actual artifact, and independently verify trusted first-party event or server-side evidence before updating durable progress or granting anything. A worker evaluation never establishes authority. Existing reviewed manifests remain compatible, and all scope and receipt requirements continue unchanged.
+
+
+## Portable panel package metadata (0.11.0 candidate)
+
+```ts
+import { parsePanelPackageMetadata, panelLocale } from '@sharpichka/sdk/panel-package';
+
+const metadata = parsePanelPackageMetadata(manifestText, artifactText);
+const title = panelLocale(metadata.title, 'en');
+```
+
+The parser checks bounded JSON, v1 fields, locale texts, scope partition,
+panel heights, declared source size, file entries and digest syntax.
+These are untrusted declarations, not installed permissions or verified proof.
+The host verifies actual bytes/digests, reserved IDs, reviewed scope rationales,
+network policy and author ownership. No source is executed and no credentials
+are handled by the parser. Official package names are structurally valid;
+authorization and brand/name reservations belong to the host. This subpath is
+part of the source candidate and must not be assumed available in npm before publication.
