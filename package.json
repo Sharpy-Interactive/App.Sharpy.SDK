@@ -83,6 +83,10 @@
     "./premium": {
       "types": "./dist/premium.d.ts",
       "import": "./dist/premium.js"
+    },
+    "./lyrics": {
+      "types": "./dist/lyrics.d.ts",
+      "import": "./dist/lyrics.js"
     }
   },
   "files": [

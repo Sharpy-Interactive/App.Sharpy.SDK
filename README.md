@@ -298,3 +298,7 @@ request and bind to the current account/session. Missing capability, account
 switch, revocation or provider failure is an error, not `false`. This is a
 contract for trusted hosts; no live platform endpoint, panel/worker/Console
 grant or default consent is enabled merely by importing the SDK.
+
+## Lyrics providers
+
+The provider-neutral lyrics module, LRCLIB/Boidu keyless adapters and manual-search/edit contracts are documented in [English](docs/wiki/en/Lyrics.md) and [Russian](docs/wiki/ru/Lyrics.md). Provider rights checks and private licensed credentials belong to the host.
