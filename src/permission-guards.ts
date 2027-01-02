@@ -1,4 +1,4 @@
-import type { PermissionDecision, RoleFacts, RoleRule } from './permissions.js';
+import type { PermissionDecision, RoleFacts, RoleRule } from './permission.types.js';
 
 export type PermissionDenialReason =
   | Extract<PermissionDecision, { allowed: false }>['reason']
