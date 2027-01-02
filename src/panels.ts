@@ -118,7 +118,7 @@ function parseContext(input: unknown, permissions: readonly PanelContextScope[])
   if (Object.hasOwn(value, 'grantedScopes')) {
     const grants = value['grantedScopes'];
     if (!Array.isArray(grants) || new Set(grants).size !== grants.length ||
-        !grants.every(scope => permissions.includes(scope))) return null;
+        !grants.every(scope => permissions.some(permission => permission === scope))) return null;
     if ((result.theme !== undefined && !grants.includes('ui:theme:read')) ||
         (result.locale !== undefined && !grants.includes('ui:locale:read')) ||
         (result.profile !== undefined && !grants.includes('profile:public:read'))) return null;

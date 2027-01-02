@@ -453,7 +453,7 @@ export function createLrcLibProvider(options: LrcLibOptions): LrcLibProvider {
     async lookup(value, signal) {
       const query = normalizeLyricsQuery(value);
       if (!query?.artist || !await authorize(query)) return { status: 'not-authorized' };
-      const params = new URLSearchParams({ track_name: query.title, artist_name: query.artist });
+      const params = new URLSearchParams({ 'track_name': query.title, 'artist_name': query.artist });
       if (query.album) params.set('album_name', query.album);
       if (query.durationSeconds) params.set('duration', String(Math.round(query.durationSeconds)));
       const response = await call('/api/get', params, signal);
